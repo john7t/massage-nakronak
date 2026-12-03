@@ -1,2 +1,1 @@
-/* 網站設定檔：用 GAS 設定精靈第 3 步「產生」的內容取代下面這行（這些都不是金鑰，可以公開） */
-window.STUDIO={gas:'',liff:'',pub:''};
+window.STUDIO={gas:'https://script.google.com/macros/s/AKfycbw1rplVF5HTbTtcgovo4qHslPoQ14gXcl03T2_L8pa6u_SqI7JPXwyKMtE4AjdTZg62/exec',liff:'2012970550-X9fBPUhL',pub:'1xuFcSMgcrp05i72GBPykS7UIzh7hJVH1FXvwxYQCuo4'};
