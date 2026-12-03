@@ -13,8 +13,8 @@ window.onerror=function(m,s,l,c){try{var d=document.getElementById('fb');d.style
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config={theme:{extend:{colors:{
-bg:'#f4efe7',card:'#fbf8f3',line:'#e4dccf',ink:'#3b3a36',mute:'#8b8478',
-sage:'#6f7d62',sageD:'#56624b',sageL:'#e7ebe1',brown:'#a0784f',brownL:'#f1e7da',warn:'#b5543c',warnL:'#f6e3dd'
+  bg:'#f4efe7',card:'#fbf8f3',line:'#e4dccf',ink:'#3b3a36',mute:'#8b8478',
+  sage:'#6f7d62',sageD:'#56624b',sageL:'#e7ebe1',brown:'#a0784f',brownL:'#f1e7da',warn:'#b5543c',warnL:'#f6e3dd'
 }}}};
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
@@ -33,27 +33,29 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <body>
 <div id="root"></div>
 <div id="fb" style="display:none;position:fixed;inset:0;z-index:99;background:#f4efe7;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:12px">
-<div style="font-size:20px;font-weight:600">系統發生錯誤</div>
-<div style="color:#8b8478">請重新整理頁面；若持續發生，請把下方訊息截圖給店家。</div>
-<pre style="white-space:pre-wrap;font-size:12px;color:#b5543c;max-width:100%"></pre>
-<button onclick="location.reload()" style="padding:10px 20px;border-radius:10px;background:#6f7d62;color:#fff">重新整理</button>
+  <div style="font-size:20px;font-weight:600">系統發生錯誤</div>
+  <div style="color:#8b8478">請重新整理頁面；若持續發生，請把下方訊息截圖給店家。</div>
+  <pre style="white-space:pre-wrap;font-size:12px;color:#b5543c;max-width:100%"></pre>
+  <button onclick="location.reload()" style="padding:10px 20px;border-radius:10px;background:#6f7d62;color:#fff">重新整理</button>
 </div>
+
 <script>
 const {useState,useEffect,useMemo,useRef}=React;
 const VER='studio-2.2';
 const CFG=window.STUDIO||{};
 const LIFF_SDK='https://static.line-scdn.net/liff/edge/2/sdk.js';
 const TG_SDK='https://telegram.org/js/telegram-web-app.js';
+
 /* ========== 小工具 ========== */
 const jget=(k,d)=>{try{const v=localStorage.getItem('studio.'+k);return v?JSON.parse(v):d}catch(_e){return d}};
 const jset=(k,v)=>{try{localStorage.setItem('studio.'+k,JSON.stringify(v))}catch(_e){}};
-const tm=s=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(s||''));return m?Number(m[1])*60+Number(m[2]):NaN};
-￼
-￼
-￼
-￼
-￼
-￼'+Math.round(Number(n)||0).toLocaleString('en-US');
+const tm=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s||''));return m?Number(m[1])*60+Number(m[2]):NaN};
+const hm=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const WD='日一二三四五六';
+const wday=d=>new Date(d+'T12:00:00Z').getUTCDay();
+const md=d=>d?Number(d.slice(5,7))+'/'+Number(d.slice(8))+'（'+WD[wday(d)]+'）':'';
+const mdS=d=>d?Number(d.slice(5,7))+'/'+Number(d.slice(8)):'';
+const money=n=>'$'+Math.round(Number(n)||0).toLocaleString('en-US');
 const todayTW=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(new Date());
 const nowMinTW=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());return tm(p)};
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
@@ -61,287 +63,658 @@ const clock=ms=>{if(!ms)return '';const d=new Date(ms);return new Intl.DateTimeF
 const fmtPhone=p=>/^09\d{8}$/.test(p||'')?p.slice(0,4)+'-'+p.slice(4,7)+'-'+p.slice(7):(p||'');
 const ST={pend:['待確認','bg-brownL text-brown'],ok:['已確認','bg-sageL text-sageD'],adj:['調整中','bg-brownL text-brown'],here:['已到店','bg-sage text-white'],done:['已完成','bg-line text-mute'],noshow:['未到','bg-warnL text-warn'],cancel:['已取消','bg-line text-mute'],reject:['未成立','bg-warnL text-warn']};
 const itemTxt=b=>b.itemName+(b.ex?'＋加時 '+b.ex+' 分鐘':'');
-/* 價格：基本項目＋加時（跟 GAS quote_ 同一套） /
+
+/* 價格：基本項目＋加時（跟 GAS quote_ 同一套） */
 function quote(P,item,ex){const it=(P.base||[]).find(b=>b.id===item);if(!it)return null;ex=ex||0;const dur=it.min+ex;if(dur>P.maxMin)return null;
-return {item:it.id,itemName:it.name+' '+it.min+' 分鐘',min:it.min,ex,dur,amt:it.price+(P.exMin?ex/P.exMinP.exPrice:0)}}
-function exOpts(P,item){const it=(P.base||[]).find(b=>b.id=item);if(!it||!P.exMin)return [0];const o=[];for(let e=0;it.min+e<=P.maxMin;e+=P.exMin)o.push(e);return o}
+  return {item:it.id,itemName:it.name+' '+it.min+' 分鐘',min:it.min,ex,dur,amt:it.price+(P.exMin?ex/P.exMin*P.exPrice:0)}}
+function exOpts(P,item){const it=(P.base||[]).find(b=>b.id===item);if(!it||!P.exMin)return [0];const o=[];for(let e=0;it.min+e<=P.maxMin;e+=P.exMin)o.push(e);return o}
 /* 時段：跟 GAS slotOk_ 同一套；skip＝修改時把自己原本的時段先拿掉 */
 function slotsOf(pub,date,dur,skip){
-const R=pub.rules,day=(pub.busy||{})[date];if(!day)return [];
-let b=day.b||[];if(skip&&skip.date=date){const s=tm(skip.t);let gone=false;b=b.filter(x=>{if(!gone&&x[0]===s&&x[1]=s+skip.dur+R.buffer){gone=true;return false}return true})}
-const out=[],open=tm(R.open),last=tm(R.last),today=todayTW(),now=nowMinTW();
-for(let s=open;s<=last;s+=R.step){let ok=!day.off;if(ok&&day.x!=null&&s+dur>day.x)ok=false;
-if(ok)for(const x of b)if(s<x[1]&&x[0]<s+dur+R.buffer){ok=false;break}
-if(ok&&date=today&&s<=now)ok=false;out.push({t:hm(s),ok})}
-return out}
+  const R=pub.rules,day=(pub.busy||{})[date];if(!day)return [];
+  let b=day.b||[];if(skip&&skip.date===date){const s=tm(skip.t);let gone=false;b=b.filter(x=>{if(!gone&&x[0]===s&&x[1]===s+skip.dur+R.buffer){gone=true;return false}return true})}
+  const out=[],open=tm(R.open),last=tm(R.last),today=todayTW(),now=nowMinTW();
+  for(let s=open;s<=last;s+=R.step){let ok=!day.off;if(ok&&day.x!=null&&s+dur>day.x)ok=false;
+    if(ok)for(const x of b)if(s<x[1]&&x[0]<s+dur+R.buffer){ok=false;break}
+    if(ok&&date===today&&s<=now)ok=false;out.push({t:hm(s),ok})}
+  return out}
+
 /* ========== 連線 ========== */
 let LIFF_OK=false;let BOOT=null;
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('載入失敗：'+src));document.head.appendChild(s)})}
 async function liffBoot(){
-if(!CFG.liff)throw new Error('網站還沒設定好（缺 config.js），請聯絡店家');
-if(!window.liff)await loadScript(LIFF_SDK);
-await window.liff.init({liffId:CFG.liff});
-if(!window.liff.isLoggedIn()){window.liff.login({redirectUri:location.href});return false}
-LIFF_OK=true;try{const u=window.liff.getDecodedIDToken().sub;if(u)jset('uid',u)}catch(_e){}return true}
+  if(!CFG.liff)throw new Error('網站還沒設定好（缺 config.js），請聯絡店家');
+  if(!window.liff)await loadScript(LIFF_SDK);
+  await window.liff.init({liffId:CFG.liff});
+  if(!window.liff.isLoggedIn()){window.liff.login({redirectUri:location.href});return false}
+  LIFF_OK=true;try{const u=window.liff.getDecodedIDToken().sub;if(u)jset('uid',u)}catch(_e){}return true}
+/* 管理後台＝Telegram 小程式：用 Telegram 給的 initData 登入（studio-2.0） */
 let TGINIT='';
 async function tgBoot(){
-if(!window.Telegram||!window.Telegram.WebApp)await loadScript(TG_SDK);
-const W=window.Telegram.WebApp;if(!W.initData)throw new Error('管理後台要從 Telegram 機器人打開（左下角「管理後台」）');
-TGINIT=W.initData;try{W.ready();W.expand();W.setHeaderColor('#f4efe7');W.setBackgroundColor('#f4efe7')}catch(_e){}
-const u=W.initDataUnsafe&&W.initDataUnsafe.user;if(u&&u.id)jset('uid','tg'+u.id);return true}
+  if(!window.Telegram||!window.Telegram.WebApp)await loadScript(TG_SDK);
+  const W=window.Telegram.WebApp;if(!W.initData)throw new Error('管理後台要從 Telegram 機器人打開（左下角「管理後台」）');
+  TGINIT=W.initData;try{W.ready();W.expand();W.setHeaderColor('#f4efe7');W.setBackgroundColor('#f4efe7')}catch(_e){}
+  const u=W.initDataUnsafe&&W.initDataUnsafe.user;if(u&&u.id)jset('uid','tg'+u.id);return true}
 const inTg=()=>!!TGINIT;
-function openLink(u){try{if(inTg()&&/^https://t.me//.test(u)){window.Telegram.WebApp.openTelegramLink(u);return}if(inTg()){window.Telegram.WebApp.openLink(u);return}}catch(_e){}window.open(u,'_blank')}
+function openLink(u){try{if(inTg()&&/^https:\/\/t\.me\//.test(u)){window.Telegram.WebApp.openTelegramLink(u);return}if(inTg()){window.Telegram.WebApp.openLink(u);return}}catch(_e){}window.open(u,'_blank')}
 async function api(action,data,ms){
-if(BOOT)await BOOT;
-const tok=TGINIT?{tgInit:TGINIT}:{idToken:LIFF_OK&&window.liff.getIDToken&&window.liff.getIDToken()};
-const ac=new AbortController(),h=setTimeout(()=>ac.abort(),ms||30000);
-let j;try{const r=await fetch(CFG.gas,{method:'POST',body:JSON.stringify(Object.assign({action},tok,data||{})),signal:ac.signal});j=await r.json()}
-catch(e){throw new Error(e.name==='AbortError'?'主機沒有回應，請稍後再試':'連線失敗，請檢查網路')}finally{clearTimeout(h)}
-if(!j.ok){const m=String(j.error||'發生錯誤');if(/^NEED_LOGIN/.test(m)){if(window.liff&&!window.liff.isInClient()){try{window.liff.logout()}catch(_e){}window.liff.login({redirectUri:location.href})}throw new Error('登入已過期，請關閉畫面後重新開啟')}if(/^NEED_TG/.test(m))throw new Error(m.replace(/^NEED_TG：/,''));throw new Error(m.replace(/^CONFLICT：/,''))}
-return j}
+  if(BOOT)await BOOT;   // 畫面先用本機資料畫出來，真的要問主機時才等 LINE 登入
+  const tok=TGINIT?{tgInit:TGINIT}:{idToken:LIFF_OK&&window.liff.getIDToken&&window.liff.getIDToken()};
+  const ac=new AbortController(),h=setTimeout(()=>ac.abort(),ms||30000);
+  let j;try{const r=await fetch(CFG.gas,{method:'POST',body:JSON.stringify(Object.assign({action},tok,data||{})),signal:ac.signal});j=await r.json()}
+  catch(e){throw new Error(e.name==='AbortError'?'主機沒有回應，請稍後再試':'連線失敗，請檢查網路')}finally{clearTimeout(h)}
+  if(!j.ok){const m=String(j.error||'發生錯誤');if(/^NEED_LOGIN/.test(m)){if(window.liff&&!window.liff.isInClient()){try{window.liff.logout()}catch(_e){}window.liff.login({redirectUri:location.href})}throw new Error('登入已過期，請關閉畫面後重新開啟')}if(/^NEED_TG/.test(m))throw new Error(m.replace(/^NEED_TG：/,''));throw new Error(m.replace(/^CONFLICT：/,''))}
+  return j}
+/* 公開快照（gviz）：先讀這份就能畫出時段，不用等主機 */
 let gvSeq=0;
 function gvizPub(){
-if(!CFG.pub)return Promise.reject(new Error('nopub'));
-return new Promise((ok,no)=>{const cb='__gv'+(++gvSeq),sc=document.createElement('script');let h=0;
-const end=()=>{clearTimeout(h);try{delete window[cb]}catch(_e){window[cb]=undefined}sc.remove()};h=setTimeout(()=>{end();no(new Error('timeout'))},8000);
-window[cb]=j=>{end();try{if(!j||!j.table)throw new Error('gviz');const o={};(j.table.rows||[]).forEach(r=>{const c=r.c||[];if(c[0]&&c[1]&&c[1].v!=null)o[c[0].v]=JSON.parse(c[1].v)});if(!o.rules)throw new Error('empty');ok(o)}catch(e){no(e)}};
-sc.onerror=()=>{end();no(new Error('load'))};
-sc.src='https://docs.google.com/spreadsheets/d/'+CFG.pub+'/gviz/tq?headers=1&sheet=pub&tqx='+encodeURIComponent('out:json;responseHandler:'+cb)+'&_t='+Date.now();document.head.appendChild(sc)})}
-/* ========== 本機快取＋公開快照 ========== /
-const MAXAGE=3060e3;
+  if(!CFG.pub)return Promise.reject(new Error('nopub'));
+  return new Promise((ok,no)=>{const cb='__gv'+(++gvSeq),sc=document.createElement('script');let h=0;
+    const end=()=>{clearTimeout(h);try{delete window[cb]}catch(_e){window[cb]=undefined}sc.remove()};h=setTimeout(()=>{end();no(new Error('timeout'))},8000);
+    window[cb]=j=>{end();try{if(!j||!j.table)throw new Error('gviz');const o={};(j.table.rows||[]).forEach(r=>{const c=r.c||[];if(c[0]&&c[1]&&c[1].v!=null)o[c[0].v]=JSON.parse(c[1].v)});if(!o.rules)throw new Error('empty');ok(o)}catch(e){no(e)}};
+    sc.onerror=()=>{end();no(new Error('load'))};
+    sc.src='https://docs.google.com/spreadsheets/d/'+CFG.pub+'/gviz/tq?headers=1&sheet=pub&tqx='+encodeURIComponent('out:json;responseHandler:'+cb)+'&_t='+Date.now();document.head.appendChild(sc)})}
+
+/* ========== 本機快取＋公開快照的變更時間（studio-1.1） ==========
+   1. 打開時先畫本機存的資料（不用等 LINE 登入、不用等主機）
+   2. 背景讀公開快照（gviz）的 stamp：這類資料有比本機新才向 GAS 拿；沒變就不問主機
+   3. 本機資料超過 30 分鐘一定重新拿一次（保險）；自己做了變更後直接重拿 */
+const MAXAGE=30*60e3;
 const PUBS={p:null,at:0,pr:null};
 function pubFresh(){
-if(PUBS.p&&Date.now()-PUBS.at<20000)return Promise.resolve(PUBS.p);
-if(PUBS.pr)return PUBS.pr;
-PUBS.pr=gvizPub().then(p=>{PUBS.p=p;PUBS.at=Date.now();PUBS.pr=null;const c=jget('pub',null);if(!c||!(c.at>p.at))jset('pub',p);return p}).catch(e=>{PUBS.pr=null;throw e});
-return PUBS.pr}
+  if(PUBS.p&&Date.now()-PUBS.at<20000)return Promise.resolve(PUBS.p);
+  if(PUBS.pr)return PUBS.pr;
+  PUBS.pr=gvizPub().then(p=>{PUBS.p=p;PUBS.at=Date.now();PUBS.pr=null;const c=jget('pub',null);if(!c||!(c.at>p.at))jset('pub',p);return p}).catch(e=>{PUBS.pr=null;throw e});
+  return PUBS.pr}
 const stale=(c,keys,stamp)=>!c||!c.st||Date.now()-c.at>MAXAGE||keys.some(k=>(stamp[k]||0)>(c.st[k]||0));
 function useSWR(key,action,data,keys){
-const cu=String(jget('uid','')).slice(-10),ck='c.'+cu+'.'+key;
-const [c,setC]=useState(()=>jget(ck,null));const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
-const save=(v,st)=>{const o={v,st:st||{},at:Date.now()};jset(ck,o);setC(o)};
-const run=async force=>{setErr('');
-if(!force){const cur=jget(ck,null);if(cur){try{const p=await pubFresh();if(!stale(cur,keys,p.stamp||{}))return}catch(_e){}}}
-setBusy(true);try{const j=await api(action,data);if(String(jget('uid','')).slice(-10)===cu)save(j,j.stamp)}catch(e){setErr(e.message)}setBusy(false)};
-useEffect(()=>{setC(jget(ck,null));run()},[ck]);
-return {v:c&&c.v,busy,err,reload:()=>run(true),set:(v,st)=>save(v,st||(c&&c.st)||{})}}
+  const cu=String(jget('uid','')).slice(-10),ck='c.'+cu+'.'+key;
+  const [c,setC]=useState(()=>jget(ck,null));const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
+  const save=(v,st)=>{const o={v,st:st||{},at:Date.now()};jset(ck,o);setC(o)};
+  const run=async force=>{setErr('');
+    if(!force){const cur=jget(ck,null);if(cur){try{const p=await pubFresh();if(!stale(cur,keys,p.stamp||{}))return}catch(_e){}}}
+    setBusy(true);try{const j=await api(action,data);if(String(jget('uid','')).slice(-10)===cu)save(j,j.stamp)}catch(e){setErr(e.message)}setBusy(false)};   // 登入後發現換了人：不存到前一個人的本機資料
+  useEffect(()=>{setC(jget(ck,null));run()},[ck]);
+  return {v:c&&c.v,busy,err,reload:()=>run(true),set:(v,st)=>save(v,st||(c&&c.st)||{})}}
 const Upd=({on})=>on?React.createElement("div",{className:"fixed top-2 right-2 z-50 rounded-full bg-card/95 border border-line text-xs text-mute px-3 py-1 shadow-sm"},React.createElement(Spin,null),"更新中"):null;
+
 /* ========== 共用元件 ========== */
-const Spin=()=>React.createElement("span",{"aria-hidden":"true",className:"inline-block shrink-0 w-3.5 h-3.5 mr-1.5 rounded-full border-2 border-sage/30 border-t-sage animate-spin align-[-2px]"});
-function Fold({title,sum,open:o0,children,id}){const [open,setOpen]=useState(!!o0);useEffect(()=>{if(o0)setOpen(true)},[o0]);return React.createElement("section",{id:id,className:"rounded-2xl bg-card border border-line mb-3 overflow-hidden"},React.createElement("button",{className:"w-full flex items-center gap-2 px-4 py-3 text-left",onClick:()=>setOpen(!open),"aria-expanded":open},React.createElement("span",{className:"font-semibold shrink-0"},title),React.createElement("span",{className:"flex-1 min-w-0 truncate text-sm text-mute text-right"},!open&&sum),React.createElement("span",{className:'text-mute text-xs transition-transform '+(open?'rotate-180':'')},"▼")),open&&React.createElement("div",{className:"px-4 pb-4"},children))}
-function Sheet({title,onClose,children}){return React.createElement("div",{className:"fixed inset-0 z-40 flex items-end justify-center bg-black/30",onClick:onClose},React.createElement("div",{className:"sheet-in w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl bg-bg p-4 pb-8",onClick:e=>e.stopPropagation()},React.createElement("div",{className:"flex items-center mb-3"},React.createElement("b",{className:"flex-1 text-lg"},title),React.createElement("button",{className:"w-9 h-9 rounded-full bg-card border border-line text-mute",onClick:onClose,"aria-label":"關閉"},"✕")),children))}
-const Btn=({kind,className,busy,children,...p})=>React.createElement("button",{...p,disabled:p.disabled||busy,className:'h-11 px-4 rounded-xl font-medium disabled:opacity-50 '+(kind==='g'?'bg-card border border-line text-ink':kind==='w'?'bg-card border border-warn/60 text-warn':kind==='o'?'bg-card border border-sage text-sageD':'bg-sage text-white')+' '+(className||'')},busy?React.createElement(React.Fragment,null,React.createElement(Spin,null),"處理中…"):children);
-const Field=({label,children,hint})=>React.createElement("label",{className:"block mb-3"},React.createElement("div",{className:"text-xs text-mute mb-1"},label),children,hint&&React.createElement("div",{className:"text-[11px] text-mute mt-1"},hint));
+const Spin=()=><span aria-hidden="true" className="inline-block shrink-0 w-3.5 h-3.5 mr-1.5 rounded-full border-2 border-sage/30 border-t-sage animate-spin align-[-2px]"></span>;
+function Fold({title,sum,open:o0,children,id}){const [open,setOpen]=useState(!!o0);useEffect(()=>{if(o0)setOpen(true)},[o0]);return (
+  <section id={id} className="rounded-2xl bg-card border border-line mb-3 overflow-hidden">
+    <button className="w-full flex items-center gap-2 px-4 py-3 text-left" onClick={()=>setOpen(!open)} aria-expanded={open}>
+      <span className="font-semibold shrink-0">{title}</span><span className="flex-1 min-w-0 truncate text-sm text-mute text-right">{!open&&sum}</span><span className={'text-mute text-xs transition-transform '+(open?'rotate-180':'')}>▼</span></button>
+    {open&&<div className="px-4 pb-4">{children}</div>}
+  </section>)}
+function Sheet({title,onClose,children}){return (
+  <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30" onClick={onClose}>
+    <div className="sheet-in w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl bg-bg p-4 pb-8" onClick={e=>e.stopPropagation()}>
+      <div className="flex items-center mb-3"><b className="flex-1 text-lg">{title}</b><button className="w-9 h-9 rounded-full bg-card border border-line text-mute" onClick={onClose} aria-label="關閉">✕</button></div>
+      {children}</div></div>)}
+const Btn=({kind,className,busy,children,...p})=><button {...p} disabled={p.disabled||busy} className={'h-11 px-4 rounded-xl font-medium disabled:opacity-50 '+(kind==='g'?'bg-card border border-line text-ink':kind==='w'?'bg-card border border-warn/60 text-warn':kind==='o'?'bg-card border border-sage text-sageD':'bg-sage text-white')+' '+(className||'')}>{busy?<><Spin/>處理中…</>:children}</button>;
+const Field=({label,children,hint})=><label className="block mb-3"><div className="text-xs text-mute mb-1">{label}</div>{children}{hint&&<div className="text-[11px] text-mute mt-1">{hint}</div>}</label>;
 const inp='w-full h-11 px-3 rounded-xl border border-line bg-card';
-const Chip=({on,dis,children,...p})=>React.createElement("button",{type:"button",...p,disabled:dis,className:'rounded-xl border px-3 py-2 text-sm leading-tight '+(on?'bg-sage border-sage text-white':dis?'bg-bg border-line text-mute/50':'bg-card border-line active:bg-sageL')},children);
-const Tag=({st})=>{const s=ST[st]||[st,'bg-line text-mute'];return React.createElement("span",{className:'inline-block rounded-full px-2 py-0.5 text-[11px] '+s[1]},s[0])};
+const Chip=({on,dis,children,...p})=><button type="button" {...p} disabled={dis} className={'rounded-xl border px-3 py-2 text-sm leading-tight '+(on?'bg-sage border-sage text-white':dis?'bg-bg border-line text-mute/50':'bg-card border-line active:bg-sageL')}>{children}</button>;
+const Tag=({st})=>{const s=ST[st]||[st,'bg-line text-mute'];return <span className={'inline-block rounded-full px-2 py-0.5 text-[11px] '+s[1]}>{s[0]}</span>};
+/* 確認／輸入視窗（Telegram 小程式裡不能用 window.confirm、prompt） */
 let DLG=null;
 const ask=o=>new Promise(r=>{if(DLG)DLG(Object.assign({},o,{done:r}));else r(null)});
 const cfm=m=>ask({msg:m}).then(v=>v!==null);
 const prm=(m,d)=>ask({msg:m,input:true,def:d||''});
 function DialogHost(){const [o,setO]=useState(null);const [v,setV]=useState('');
-useEffect(()=>{DLG=x=>{setV(x.def||'');setO(x)};return ()=>{DLG=null}},[]);
-if(!o)return null;const end=x=>{setO(null);o.done(x)};
-return React.createElement("div",{className:"fixed inset-0 z-[60] flex items-center justify-center bg-black/30 px-6",onClick:()=>end(null)},React.createElement("div",{className:"w-full max-w-sm rounded-2xl bg-bg p-4 sheet-in",onClick:e=>e.stopPropagation()},React.createElement("div",{className:"text-[15px] whitespace-pre-line mb-3"},o.msg),o.input&&React.createElement("input",{autoFocus:true,className:inp+' mb-3',value:v,onChange:e=>setV(e.target.value),placeholder:"可以留空"}),React.createElement("div",{className:"grid grid-cols-2 gap-2"},React.createElement(Btn,{kind:"g",onClick:()=>end(null)},"取消"),React.createElement(Btn,{onClick:()=>end(o.input?v:true)},"確定"))))}
-const Err=({e})=>e?React.createElement("div",{className:"text-sm text-warn my-2"},"✗ ",e):null;
+  useEffect(()=>{DLG=x=>{setV(x.def||'');setO(x)};return ()=>{DLG=null}},[]);
+  if(!o)return null;const end=x=>{setO(null);o.done(x)};
+  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 px-6" onClick={()=>end(null)}><div className="w-full max-w-sm rounded-2xl bg-bg p-4 sheet-in" onClick={e=>e.stopPropagation()}>
+    <div className="text-[15px] whitespace-pre-line mb-3">{o.msg}</div>
+    {o.input&&<input autoFocus className={inp+' mb-3'} value={v} onChange={e=>setV(e.target.value)} placeholder="可以留空"/>}
+    <div className="grid grid-cols-2 gap-2"><Btn kind="g" onClick={()=>end(null)}>取消</Btn><Btn onClick={()=>end(o.input?v:true)}>確定</Btn></div></div></div>}
+const Err=({e})=>e?<div className="text-sm text-warn my-2">✗ {e}</div>:null;
 function useToast(){const [t,setT]=useState('');useEffect(()=>{if(!t)return;const h=setTimeout(()=>setT(''),2600);return ()=>clearTimeout(h)},[t]);
-return [t?React.createElement("div",{className:"fixed left-1/2 -translate-x-1/2 bottom-28 z-50 rounded-full bg-ink/90 text-white text-sm px-4 py-2 shadow"},t):null,setT]}
-/* ========== 客人：預約頁 ========== /
+  return [t?<div className="fixed left-1/2 -translate-x-1/2 bottom-28 z-50 rounded-full bg-ink/90 text-white text-sm px-4 py-2 shadow">{t}</div>:null,setT]}
+
+/* ========== 客人：預約頁 ========== */
 function GuestApp({rv}){
-const [pub,setPub]=useState(()=>jget('pub',null));
-const G=useSWR('g','init',{},['bk','inc','cust']),g=G.v;
-const me=g?g.me:undefined;
-const bk=(g&&g.bk)||[],hist=(g&&g.hist)||[],err=G.err;
-const [edit,setEdit]=useState(null);const [rvId,setRvId]=useState(rv||'');const [myOpen,setMyOpen]=useState(0);const [heroOk,setHeroOk]=useState(true);
-const [toast,say]=useToast();
-const load=G.reload;
-const newer=p=>setPub(cur=>cur&&cur.at>=p.at?cur:p);
-useEffect(()=>{pubFresh().then(newer).catch(()=>{})},[]);
-useEffect(()=>{if(g&&g.pub){newer(g.pub);const c=jget('pub',null);if(!c||c.at<g.pub.at)jset('pub',g.pub)}},[g]);
-if(!pub)return React.createElement("div",{className:"p-10 text-center text-mute"},err?React.createElement("span",{className:"text-warn"},"✗ ",err):React.createElement(React.Fragment,null,React.createElement(Spin,null),"載入中…"));
-const shop=pub.shop||{};
-const live=bk.filter(b=>['pend','ok','adj','here'].includes(b.st)&&b.date>=todayTW());
-const adj=bk.filter(b=>b.st==='adj');const rvs=bk.filter(b=>b.rv);
-const upSum=live.length?md(live[0].date)+' '+live[0].t+' '+itemTxt(live[0])+(live.length>1?'（共 '+live.length+' 筆）':''):'目前沒有預約';
-return React.createElement("div",{className:"max-w-md mx-auto px-4 pt-5 pb-32"},
-React.createElement("header",{className:"mb-4"},
-shop.hero&&heroOk&&React.createElement("img",{src:shop.hero,alt:"",className:"w-full max-h-64 object-contain rounded-2xl mb-3 bg-[#ece6d2]",onError:()=>setHeroOk(false)}),
-React.createElement("div",{className:"serif text-2xl text-sageD"},shop.name),
-shop.intro&&React.createElement("div",{className:"text-sm text-mute mt-1 whitespace-pre-line"},shop.intro)
-),
-(pub.ann||[]).map(a=>React.createElement("div",{key:a.id,className:"rounded-2xl bg-brownL/60 border border-brown/30 px-4 py-3 mb-3"},React.createElement("div",{className:"font-semibold text-brown"},"📢 ",a.title),a.body&&React.createElement("div",{className:"text-sm mt-1 whitespace-pre-line"},a.body))),
-err&&React.createElement("div",{className:"rounded-xl bg-warnL text-warn text-sm px-3 py-2 mb-3"},"✗ ",err,"　",React.createElement("button",{className:"underline",onClick:load},"重試")),
-React.createElement(Upd,{on:G.busy&&!!g}),
-me=null&&React.createElement(JoinForm,{onDone:()=>{say('歡迎加入！');load()}}),
-me&&React.createElement(React.Fragment,null,
-adj.map(b=>React.createElement(AdjCard,{key:b.id,b:b,onDone:m=>{say(m);load()}})),
-rvs.map(b=>React.createElement("div",{key:b.id,className:"rounded-2xl bg-sageL border border-sage/40 px-4 py-3 mb-3 flex items-center gap-2"},React.createElement("span",{className:"flex-1 text-sm"},"⭐ ",md(b.date)," 的服務還滿意嗎？"),React.createElement(Btn,{kind:"o",className:"h-9 text-sm",onClick:()=>setRvId(b.id)},"評價"))),
-React.createElement(Fold,{title:"我的預約",sum:upSum,open:myOpen},
-live.length?live.map(b=>React.createElement(MyBk,{key:b.id,b:b,pub:pub,onEdit:()=>{setEdit(b);setTimeout(()=>{const e=document.getElementById('book');e&&e.scrollIntoView({behavior:'smooth'})},50)},onDone:m=>{say(m);load()}})):React.createElement("div",{className:"text-sm text-mute"},"目前沒有預約"),
-bk.filter(b=>!live.includes(b)).slice(-5).reverse().map(b=>React.createElement("div",{key:b.id,className:"flex items-center gap-2 py-1.5 text-sm text-mute border-t border-line"},React.createElement("span",{className:"num"},mdS(b.date)," ",b.t),React.createElement("span",{className:"flex-1 truncate"},itemTxt(b)),React.createElement(Tag,{st:b.st})))
-),
-me.black?React.createElement("div",{className:"rounded-2xl bg-card border border-line p-4 mb-3 text-sm"},"目前無法線上預約，請直接聯絡店家",shop.tel&&React.createElement(React.Fragment,null,"：",React.createElement("a",{className:"text-sageD underline",href:'tel:'+shop.tel},shop.tel)))
-:React.createElement(BookForm,{pub:pub,edit:edit,onCancelEdit:()=>setEdit(null),onDone:m=>{setEdit(null);say(m);setMyOpen(n=>n+1);window.scrollTo({top:0,behavior:'smooth'});load()}}),
-React.createElement(Fold,{title:"消費紀錄",sum:hist.length?'最近 '+mdS(hist[0].date)+' '+hist[0].itemName:'還沒有紀錄'},
-hist.length?hist.map((h,i)=>React.createElement("div",{key:i,className:"flex gap-2 py-1.5 text-sm border-b border-line last:border-0"},React.createElement("span",{className:"num text-mute w-12"},mdS(h.date)),React.createElement("span",{className:"flex-1"},h.itemName,h.dur?'（'+h.dur+' 分鐘）':''),React.createElement("span",{className:"num"},money(h.amt)))):React.createElement("div",{className:"text-sm text-mute"},"還沒有紀錄")
-)
-),
-me=undefined&&!err&&React.createElement("div",{className:"text-center text-mute text-sm py-6"},React.createElement(Spin,null),"讀取你的資料…"),
-React.createElement(Fold,{title:"價目表",sum:(pub.price.base||[]).map(b=>b.name+' '+b.min+'分').join('・')},React.createElement(PriceList,{P:pub.price})),
-React.createElement(Fold,{title:"店家資訊",sum:shop.addr||''},React.createElement(ShopInfo,{shop:shop,R:pub.rules})),
-React.createElement("div",{className:"text-center text-[11px] text-mute mt-6"},VER),
-rvId&&me&&React.createElement(ReviewSheet,{id:rvId,b:bk.find(x=>x.id=rvId),onClose:()=>setRvId(''),onDone:()=>{setRvId('');say('謝謝你的評價！');load()}}),
-toast
-);
+  const [pub,setPub]=useState(()=>jget('pub',null));
+  const G=useSWR('g','init',{},['bk','inc','cust']),g=G.v;   // 自己的資料：本機先畫、背景更新
+  const me=g?g.me:undefined;   // undefined＝讀取中、null＝還沒加入
+  const bk=(g&&g.bk)||[],hist=(g&&g.hist)||[],err=G.err;
+  const [edit,setEdit]=useState(null);const [rvId,setRvId]=useState(rv||'');const [myOpen,setMyOpen]=useState(0);const [heroOk,setHeroOk]=useState(true);
+  const [toast,say]=useToast();
+  const load=G.reload;
+  const newer=p=>setPub(cur=>cur&&cur.at>=p.at?cur:p);
+  useEffect(()=>{pubFresh().then(newer).catch(()=>{})},[]);
+  useEffect(()=>{if(g&&g.pub){newer(g.pub);const c=jget('pub',null);if(!c||c.at<g.pub.at)jset('pub',g.pub)}},[g]);
+  if(!pub)return <div className="p-10 text-center text-mute">{err?<span className="text-warn">✗ {err}</span>:<><Spin/>載入中…</>}</div>;
+  const shop=pub.shop||{};
+  const live=bk.filter(b=>['pend','ok','adj','here'].includes(b.st)&&b.date>=todayTW());
+  const adj=bk.filter(b=>b.st==='adj');const rvs=bk.filter(b=>b.rv);
+  const upSum=live.length?md(live[0].date)+' '+live[0].t+' '+itemTxt(live[0])+(live.length>1?'（共 '+live.length+' 筆）':''):'目前沒有預約';
+  return (
+    <div className="max-w-md mx-auto px-4 pt-5 pb-32">
+      <header className="mb-4">{shop.hero&&heroOk&&<img src={shop.hero} alt="" className="w-full max-h-64 object-contain rounded-2xl mb-3 bg-[#ece6d2]" onError={()=>setHeroOk(false)}/>}
+        <div className="serif text-2xl text-sageD">{shop.name}</div>{shop.intro&&<div className="text-sm text-mute mt-1 whitespace-pre-line">{shop.intro}</div>}
+</header>
+      {(pub.ann||[]).map(a=><div key={a.id} className="rounded-2xl bg-brownL/60 border border-brown/30 px-4 py-3 mb-3"><div className="font-semibold text-brown">📢 {a.title}</div>{a.body&&<div className="text-sm mt-1 whitespace-pre-line">{a.body}</div>}</div>)}
+      {err&&<div className="rounded-xl bg-warnL text-warn text-sm px-3 py-2 mb-3">✗ {err}　<button className="underline" onClick={load}>重試</button></div>}
+      <Upd on={G.busy&&!!g}/>
+      {me===null&&<JoinForm onDone={()=>{say('歡迎加入！');load()}}/>}
+      {me&&<>
+        {adj.map(b=><AdjCard key={b.id} b={b} onDone={(m)=>{say(m);load()}}/>)}
+        {rvs.map(b=><div key={b.id} className="rounded-2xl bg-sageL border border-sage/40 px-4 py-3 mb-3 flex items-center gap-2"><span className="flex-1 text-sm">⭐ {md(b.date)} 的服務還滿意嗎？</span><Btn kind="o" className="h-9 text-sm" onClick={()=>setRvId(b.id)}>評價</Btn></div>)}
+        <Fold title="我的預約" sum={upSum} open={myOpen}>
+          {live.length?live.map(b=><MyBk key={b.id} b={b} pub={pub} onEdit={()=>{setEdit(b);setTimeout(()=>{const e=document.getElementById('book');e&&e.scrollIntoView({behavior:'smooth'})},50)}} onDone={m=>{say(m);load()}}/>):<div className="text-sm text-mute">目前沒有預約</div>}
+          {bk.filter(b=>!live.includes(b)).slice(-5).reverse().map(b=><div key={b.id} className="flex items-center gap-2 py-1.5 text-sm text-mute border-t border-line"><span className="num">{mdS(b.date)} {b.t}</span><span className="flex-1 truncate">{itemTxt(b)}</span><Tag st={b.st}/></div>)}
+        </Fold>
+        {me.black?<div className="rounded-2xl bg-card border border-line p-4 mb-3 text-sm">目前無法線上預約，請直接聯絡店家{shop.tel&&<>：<a className="text-sageD underline" href={'tel:'+shop.tel}>{shop.tel}</a></>}</div>
+          :<BookForm pub={pub} edit={edit} onCancelEdit={()=>setEdit(null)} onDone={(m)=>{setEdit(null);say(m);setMyOpen(n=>n+1);window.scrollTo({top:0,behavior:'smooth'});load()}}/>}   {/* 預約／修改完：回到最上面、展開「我的預約」 */}
+        <Fold title="消費紀錄" sum={hist.length?'最近 '+mdS(hist[0].date)+' '+hist[0].itemName:'還沒有紀錄'}>
+          {hist.length?hist.map((h,i)=><div key={i} className="flex gap-2 py-1.5 text-sm border-b border-line last:border-0"><span className="num text-mute w-12">{mdS(h.date)}</span><span className="flex-1">{h.itemName}{h.dur?'（'+h.dur+' 分鐘）':''}</span><span className="num">{money(h.amt)}</span></div>):<div className="text-sm text-mute">還沒有紀錄</div>}
+        </Fold>
+      </>}
+      {me===undefined&&!err&&<div className="text-center text-mute text-sm py-6"><Spin/>讀取你的資料…</div>}
+      <Fold title="價目表" sum={(pub.price.base||[]).map(b=>b.name+' '+b.min+'分').join('・')}><PriceList P={pub.price}/></Fold>
+      <Fold title="店家資訊" sum={shop.addr||''}><ShopInfo shop={shop} R={pub.rules}/></Fold>
+      <div className="text-center text-[11px] text-mute mt-6">{VER}</div>
+      {rvId&&me&&<ReviewSheet id={rvId} b={bk.find(x=>x.id===rvId)} onClose={()=>setRvId('')} onDone={()=>{setRvId('');say('謝謝你的評價！');load()}}/>}
+      {toast}
+    </div>);
 }
-function PriceList({P}){return React.createElement("div",{className:"text-sm"},
-(P.base||[]).map(b=>React.createElement("div",{key:b.id,className:"flex py-1.5 border-b border-line"},React.createElement("span",{className:"flex-1"},b.name," ",b.min," 分鐘"),React.createElement("span",{className:"num"},money(b.price)))),
-P.exMin>0&&React.createElement("div",{className:"flex py-1.5"},React.createElement("span",{className:"flex-1"},"加時 ",P.exMin," 分鐘"),React.createElement("span",{className:"num"},"+",money(P.exPrice))),
-React.createElement("div",{className:"text-xs text-mute mt-1"},"每次最長 ",P.maxMin," 分鐘"))}
+function PriceList({P}){return <div className="text-sm">
+  {(P.base||[]).map(b=><div key={b.id} className="flex py-1.5 border-b border-line"><span className="flex-1">{b.name} {b.min} 分鐘</span><span className="num">{money(b.price)}</span></div>)}
+  {P.exMin>0&&<div className="flex py-1.5"><span className="flex-1">加時 {P.exMin} 分鐘</span><span className="num">+{money(P.exPrice)}</span></div>}
+  <div className="text-xs text-mute mt-1">每次最長 {P.maxMin} 分鐘</div></div>}
 function ShopInfo({shop,R}){const map=shop.map||(shop.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(shop.addr):'');
-return React.createElement("div",{className:"text-sm space-y-2"},
-shop.addr&&React.createElement("div",null,React.createElement("span",{className:"text-mute"},"地址　"),shop.addr),
-shop.tel&&React.createElement("div",null,React.createElement("span",{className:"text-mute"},"電話　"),React.createElement("a",{className:"text-sageD underline",href:'tel:'+shop.tel},shop.tel)),
-React.createElement("div",null,React.createElement("span",{className:"text-mute"},"營業　"),"每週",R.days.map(d=>WD[d]).join('、')," ",R.open,"～",R.last,"（最後可接 ",R.last,"）"),
-React.createElement("div",{className:"text-mute text-xs"},"全預約制・預約後由店家確認・最晚 ",R.minDays," 天前預約・預約前 ",R.editH," 小時內請直接聯絡店家修改"),
-shop.traffic&&React.createElement("div",{className:"whitespace-pre-line"},React.createElement("span",{className:"text-mute"},"交通　"),shop.traffic),
-map&&React.createElement("a",{className:"flex items-center justify-center h-11 rounded-xl bg-sage text-white",href:map,target:"_blank",rel:"noopener"},"📍 地址導航"))}
+  return <div className="text-sm space-y-2">
+    {shop.addr&&<div><span className="text-mute">地址　</span>{shop.addr}</div>}
+    {shop.tel&&<div><span className="text-mute">電話　</span><a className="text-sageD underline" href={'tel:'+shop.tel}>{shop.tel}</a></div>}
+    <div><span className="text-mute">營業　</span>每週{R.days.map(d=>WD[d]).join('、')} {R.open}～{R.last}（最後可接 {R.last}）</div>
+    <div className="text-mute text-xs">全預約制・預約後由店家確認・最晚 {R.minDays} 天前預約・預約前 {R.editH} 小時內請直接聯絡店家修改</div>
+    {shop.traffic&&<div className="whitespace-pre-line"><span className="text-mute">交通　</span>{shop.traffic}</div>}
+    {map&&<a className="flex items-center justify-center h-11 rounded-xl bg-sage text-white" href={map} target="_blank" rel="noopener">📍 地址導航</a>}
+  </div>}
 function JoinForm({onDone}){
-const [f,setF]=useState({name:'',title:'小姐',phone:'',birth:''});const [busy,setBusy]=useState(false);const [e,setE]=useState('');
-const set=(k,v)=>{setF(p=>Object.assign({},p,{[k]:v}));setE('')};
-const go=async()=>{setBusy(true);setE('');try{const j=await api('join',{form:f});onDone(j.me)}catch(x){setE(x.message)}setBusy(false)};
-return React.createElement("section",{className:"rounded-2xl bg-card border border-line p-4 mb-3"},
-React.createElement("div",{className:"font-semibold mb-1"},"加入會員"),
-React.createElement("div",{className:"text-sm text-mute mb-3"},"第一次使用請先留下聯絡資料，之後預約就不用再填。"),
-React.createElement(Field,{label:"姓名"},React.createElement("input",{className:inp,maxLength:20,value:f.name,onChange:x=>set('name',x.target.value),placeholder:"例：王"})),
-React.createElement(Field,{label:"稱謂"},React.createElement("div",{className:"flex gap-2"},['小姐','先生',''].map(t=>React.createElement(Chip,{key:t,on:f.title=t,onClick:()=>set('title',t)},t||'不指定')))),
-React.createElement(Field,{label:"手機"},React.createElement("input",{className:inp+' num',inputMode:"tel",value:f.phone,onChange:x=>set('phone',x.target.value.replace(/\D/g,'').slice(0,10)),placeholder:"09xxxxxxxx"})),
-React.createElement(Field,{label:"生日（選填）"},React.createElement("input",{type:"date",className:inp,value:f.birth,onChange:x=>set('birth',x.target.value)})),
-React.createElement("div",{className:"text-[11px] text-mute mb-3"},"資料只用於預約聯絡，只存在店家自己的資料表，不會公開。"),
-React.createElement(Err,{e:e}),React.createElement(Btn,{className:"w-full",busy:busy,onClick:go},"加入會員"))}
-const canEditB=(b,R)=>['pend','ok'].includes(b.st)&&Date.parse(b.date+'T'+b.t+':00+08:00')-Date.now()>R.editH3600e3;
+  const [f,setF]=useState({name:'',title:'小姐',phone:'',birth:''});const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  const set=(k,v)=>{setF(p=>Object.assign({},p,{[k]:v}));setE('')};
+  const go=async()=>{setBusy(true);setE('');try{const j=await api('join',{form:f});onDone(j.me)}catch(x){setE(x.message)}setBusy(false)};
+  return <section className="rounded-2xl bg-card border border-line p-4 mb-3">
+    <div className="font-semibold mb-1">加入會員</div><div className="text-sm text-mute mb-3">第一次使用請先留下聯絡資料，之後預約就不用再填。</div>
+    <Field label="姓名"><input className={inp} maxLength={20} value={f.name} onChange={x=>set('name',x.target.value)} placeholder="例：王"/></Field>
+    <Field label="稱謂"><div className="flex gap-2">{['小姐','先生',''].map(t=><Chip key={t} on={f.title===t} onClick={()=>set('title',t)}>{t||'不指定'}</Chip>)}</div></Field>
+    <Field label="手機"><input className={inp+' num'} inputMode="tel" value={f.phone} onChange={x=>set('phone',x.target.value.replace(/\D/g,'').slice(0,10))} placeholder="09xxxxxxxx"/></Field>
+    <Field label="生日（選填）"><input type="date" className={inp} value={f.birth} onChange={x=>set('birth',x.target.value)}/></Field>
+    <div className="text-[11px] text-mute mb-3">資料只用於預約聯絡，只存在店家自己的資料表，不會公開。</div>
+    <Err e={e}/><Btn className="w-full" busy={busy} onClick={go}>加入會員</Btn></section>}
+const canEditB=(b,R)=>['pend','ok'].includes(b.st)&&Date.parse(b.date+'T'+b.t+':00+08:00')-Date.now()>R.editH*3600e3;   // 用手機時間算（本機資料過一陣子也正確）
 function MyBk({b,pub,onEdit,onDone}){
-const [busy,setBusy]=useState(false);const [e,setE]=useState('');
-const cancel=async()=>{if(!window.confirm('確定取消 '+md(b.date)+' '+b.t+' 的預約？'))return;setBusy(true);setE('');try{await api('bkcancel',{id:b.id});onDone('已取消預約')}catch(x){setE(x.message)}setBusy(false)};
-const tel=pub.shop.tel;
-return React.createElement("div",{className:"py-2 border-b border-line last:border-0"},
-React.createElement("div",{className:"flex items-center gap-2"},React.createElement("b",{className:"num"},md(b.date)," ",b.t),React.createElement(Tag,{st:b.st})),
-React.createElement("div",{className:"text-sm"},itemTxt(b),"（",b.dur," 分鐘）",React.createElement("span",{className:"num ml-1"},money(b.amt))),
-b.st==='pend'&&React.createElement("div",{className:"text-xs text-brown mt-0.5"},"已送出，等店家確認後會用 LINE 通知你"),
-b.note&&React.createElement("div",{className:"text-xs text-mute"},/^加強：/.test(b.note)?'':'備註：',b.note),
-canEditB(b,pub.rules)?React.createElement("div",{className:"flex gap-2 mt-2"},React.createElement(Btn,{kind:"o",className:"h-9 text-sm",onClick:onEdit},"修改"),React.createElement(Btn,{kind:"w",className:"h-9 text-sm",busy:busy,onClick:cancel},"取消預約"))
-:['pend','ok'].includes(b.st)&&React.createElement("div",{className:"text-xs text-mute mt-1"},"預約前 ",pub.rules.editH," 小時內要修改或取消，請直接聯絡店家",tel&&React.createElement(React.Fragment,null,"（",React.createElement("a",{className:"text-sageD underline",href:'tel:'+tel},tel),"）")),
-React.createElement(Err,{e:e}))}
+  const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  const cancel=async()=>{if(!window.confirm('確定取消 '+md(b.date)+' '+b.t+' 的預約？'))return;setBusy(true);setE('');try{await api('bkcancel',{id:b.id});onDone('已取消預約')}catch(x){setE(x.message)}setBusy(false)};
+  const tel=pub.shop.tel;
+  return <div className="py-2 border-b border-line last:border-0">
+    <div className="flex items-center gap-2"><b className="num">{md(b.date)} {b.t}</b><Tag st={b.st}/></div>
+    <div className="text-sm">{itemTxt(b)}（{b.dur} 分鐘）<span className="num ml-1">{money(b.amt)}</span></div>
+    {b.st==='pend'&&<div className="text-xs text-brown mt-0.5">已送出，等店家確認後會用 LINE 通知你</div>}
+    {b.note&&<div className="text-xs text-mute">{/^加強：/.test(b.note)?'':'備註：'}{b.note}</div>}
+    {canEditB(b,pub.rules)?<div className="flex gap-2 mt-2"><Btn kind="o" className="h-9 text-sm" onClick={onEdit}>修改</Btn><Btn kind="w" className="h-9 text-sm" busy={busy} onClick={cancel}>取消預約</Btn></div>
+      :['pend','ok'].includes(b.st)&&<div className="text-xs text-mute mt-1">預約前 {pub.rules.editH} 小時內要修改或取消，請直接聯絡店家{tel&&<>（<a className="text-sageD underline" href={'tel:'+tel}>{tel}</a>）</>}</div>}
+    <Err e={e}/></div>}
 function AdjCard({b,onDone}){
-const [busy,setBusy]=useState('');const [e,setE]=useState('');
-const go=async yes=>{if(!yes&&!window.confirm('不接受的話，這筆預約會取消，確定嗎？'))return;setBusy(yes?'y':'n');setE('');try{await api('adjreply',{id:b.id,yes});onDone(yes?'已接受新的時間':'已取消預約')}catch(x){setE(x.message)}setBusy('')};
-return React.createElement("div",{className:"rounded-2xl bg-brownL/60 border border-brown/40 p-4 mb-3"},
-React.createElement("div",{className:"font-semibold text-brown mb-1"},"店家想跟你調整預約時間"),
-React.createElement("div",{className:"text-sm"},"原本：",React.createElement("span",{className:"num line-through text-mute"},md(b.date)," ",b.t)),
-React.createElement("div",{className:"text-sm"},"建議：",React.createElement("b",{className:"num"},md(b.adj.date)," ",b.adj.t),"　",itemTxt(b)),
-b.adj.msg&&React.createElement("div",{className:"text-sm text-mute mt-1"},"說明：",b.adj.msg),
-React.createElement(Err,{e:e}),React.createElement("div",{className:"grid grid-cols-2 gap-2 mt-3"},React.createElement(Btn,{kind:"g",busy:busy==='n',disabled:!!busy,onClick:()=>go(false)},"不接受"),React.createElement(Btn,{busy:busy==='y',disabled:!!busy,onClick:()=>go(true)},"接受")))}
+  const [busy,setBusy]=useState('');const [e,setE]=useState('');
+  const go=async yes=>{if(!yes&&!window.confirm('不接受的話，這筆預約會取消，確定嗎？'))return;setBusy(yes?'y':'n');setE('');try{await api('adjreply',{id:b.id,yes});onDone(yes?'已接受新的時間':'已取消預約')}catch(x){setE(x.message)}setBusy('')};
+  return <div className="rounded-2xl bg-brownL/60 border border-brown/40 p-4 mb-3">
+    <div className="font-semibold text-brown mb-1">店家想跟你調整預約時間</div>
+    <div className="text-sm">原本：<span className="num line-through text-mute">{md(b.date)} {b.t}</span></div>
+    <div className="text-sm">建議：<b className="num">{md(b.adj.date)} {b.adj.t}</b>　{itemTxt(b)}</div>
+    {b.adj.msg&&<div className="text-sm text-mute mt-1">說明：{b.adj.msg}</div>}
+    <Err e={e}/><div className="grid grid-cols-2 gap-2 mt-3"><Btn kind="g" busy={busy==='n'} disabled={!!busy} onClick={()=>go(false)}>不接受</Btn><Btn busy={busy==='y'} disabled={!!busy} onClick={()=>go(true)}>接受</Btn></div></div>}
 const EditorialIcons=[
-()=>React.createElement("svg",{className:"w-8 h-8 mx-auto text-sageD/80",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.3",strokeLinecap:"round",strokeLinejoin:"round"},React.createElement("path",{d:"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"}),React.createElement("path",{d:"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"})),
-()=>React.createElement("svg",{className:"w-8 h-8 mx-auto text-sageD/80",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.3",strokeLinecap:"round",strokeLinejoin:"round"},React.createElement("path",{d:"M12 22c4-4 6-7.5 6-11a6 6 0 1 0-12 0c0 3.5 2 7 6 11Z"}),React.createElement("path",{d:"M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"})),
-()=>React.createElement("svg",{className:"w-8 h-8 mx-auto text-sageD/80",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.3",strokeLinecap:"round",strokeLinejoin:"round"},React.createElement("ellipse",{cx:"12",cy:"18",rx:"7",ry:"3"}),React.createElement("ellipse",{cx:"12",cy:"12",rx:"5",ry:"2.5"}),React.createElement("ellipse",{cx:"12",cy:"7",rx:"3",ry:"1.8"})),
-()=>React.createElement("svg",{className:"w-8 h-8 mx-auto text-sageD/80",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"1.3",strokeLinecap:"round",strokeLinejoin:"round"},React.createElement("circle",{cx:"12",cy:"12",r:"9"}),React.createElement("path",{d:"M12 7v5l3 2"}))
+  ()=><svg className="w-8 h-8 mx-auto text-sageD/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>,
+  ()=><svg className="w-8 h-8 mx-auto text-sageD/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22c4-4 6-7.5 6-11a6 6 0 1 0-12 0c0 3.5 2 7 6 11Z"/><path d="M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>,
+  ()=><svg className="w-8 h-8 mx-auto text-sageD/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="18" rx="7" ry="3"/><ellipse cx="12" cy="12" rx="5" ry="2.5"/><ellipse cx="12" cy="7" rx="3" ry="1.8"/></svg>,
+  ()=><svg className="w-8 h-8 mx-auto text-sageD/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
 ];
 function BookForm({pub,edit,onCancelEdit,onDone}){
-const P=pub.price;
-const [item,setItem]=useState('');const [ex,setEx]=useState(0);const [date,setDate]=useState('');const [t,setT]=useState('');const [fo,setFo]=useState([]);
-const [ask,setAsk]=useState(false);const [busy,setBusy]=useState(false);const [e,setE]=useState('');
-useEffect(()=>{if(edit){setItem(edit.item);setEx(edit.ex||0);setDate(edit.date);setT(edit.t);setFo(edit.focus||[])}},[edit&&edit.id]);
-const q=item?quote(P,item,ex):null;const dur=q?q.dur:(P.base[0]||{}).min||60;
-const skip=edit?{date:edit.date,t:edit.t,dur:edit.dur}:null;
-const dates=(pub.dates||[]).filter(d=>d>=addDays(todayTW(),pub.rules.minDays)).map(d=>{const day=(pub.busy||{})[d]||{};const s=slotsOf(pub,d,dur,skip);return {d,off:!!day.off,full:!day.off&&!s.some(x=>x.ok)}});
-const slots=date?slotsOf(pub,date,dur,skip):[];
-useEffect(()=>{if(t&&date&&!slots.some(x=>x.t=t&&x.ok))setT('')},[date,dur,pub.at]);
-const pick=(k,v)=>{setE('');if(k='item'){setItem(v);const o=exOpts(P,v);if(!o.includes(ex))setEx(0)}if(k==='ex')setEx(v);if(k==='date'){setDate(v);setT('')}if(k==='t')setT(v)};
-const ready=q&&date&&t;
-const send=async()=>{setBusy(true);setE('');try{await api(edit?'bkedit':'book',{id:edit&&edit.id,item,ex,date,t,focus:fo});setAsk(false);setItem('');setEx(0);setDate('');setT('');setFo([]);
-onDone(edit?'已送出修改，等店家確認':pub.rules.confirm?'已送出預約，等店家確認':'預約完成')}catch(x){setE(x.message)}setBusy(false)};
-const activeMonth=date?Number(date.slice(5,7))+'月':(dates[0]?Number(dates[0].d.slice(5,7))+'月':'');
-return React.createElement("section",{id:"book",className:'rounded-2xl bg-card border overflow-hidden mb-3 '+(edit?'border-brown':'border-line')},
-React.createElement("div",{className:"bg-brown text-white text-center text-xs tracking-wider py-2 px-3"},edit?'修改預約模式 — 請重新確認療程與時段':'專屬優先預約 · Priority Booking'),
-React.createElement("div",{className:"p-4"},
-React.createElement("div",{className:"text-center mb-5"},
-React.createElement("div",{className:"serif text-3xl text-sageD tracking-widest"},edit?'修改預約':'專屬預約'),
-React.createElement("div",{className:"text-[11px] uppercase tracking-[0.2em] text-mute mt-1"},"priority booking"),
-React.createElement("div",{className:"text-xs text-mute mt-1"},"請選擇您的專屬療程與時段"),
-edit&&React.createElement("div",{className:"mt-2 flex items-center justify-center gap-2 text-xs text-brown"},React.createElement("span",null,"原本：",md(edit.date)," ",edit.t," ",itemTxt(edit)),React.createElement("button",{className:"underline text-mute",onClick:onCancelEdit},"不改了"))
-),
-React.createElement("div",{className:"mb-5"},
-React.createElement("div",{className:"flex items-center justify-between mb-2"},
-React.createElement("span",{className:"serif text-base font-semibold text-ink"},activeMonth||'選擇日期'),
-React.createElement("span",{className:"text-[11px] text-mute"},"左右滑動選擇日期")
-),
-dates.length?React.createElement("div",{className:"flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"},
-dates.map(x=>{const on=date=x.d,dis=x.off||x.full;return React.createElement("button",{key:x.d,type:"button",disabled:dis,onClick:()=>pick('date',x.d),className:'shrink-0 w-12 py-2 rounded-xl border text-center transition-colors '+(on?'bg-brown border-brown text-white':dis?'bg-bg border-line text-mute/40':'bg-bg/60 border-line text-ink active:bg-brownL')},React.createElement("div",{className:"text-base font-semibold num leading-tight"},Number(x.d.slice(8))),React.createElement("div",{className:"text-[11px] opacity-85 mt-0.5"},x.off?'休':x.full?'滿':WD[wday(x.d)]))})
-):React.createElement("div",{className:"text-sm text-mute"},"目前沒有開放預約的日期")
-),
-React.createElement("div",{className:"mb-4"},
-React.createElement("div",{className:"grid grid-cols-2 gap-3"},
-P.base.map((b,idx)=>{const on=item=b.id,Icon=EditorialIcons[idx%EditorialIcons.length];return React.createElement("button",{key:b.id,type:"button",onClick:()=>pick('item',b.id),className:'relative rounded-xl border p-3.5 text-center transition-all flex flex-col items-center justify-between min-h-[132px] '+(on?'border-brown bg-brownL/35 ring-1 ring-brown':'border-line bg-bg/40 active:bg-sageL/40')},React.createElement("span",{className:"absolute top-2 right-2.5 text-[11px] text-mute num"},String(idx+1).padStart(2,'0')),React.createElement("div",{className:"mt-2 mb-2"},React.createElement(Icon,null)),React.createElement("div",{className:"serif font-semibold text-[15px] text-ink leading-snug"},b.name),React.createElement("div",{className:"text-xs text-mute num mt-1.5 pt-1.5 border-t border-line/70 w-full"},b.min,"分鐘 | ",money(b.price)))})
-)
-),
-item&&P.exMin>0&&React.createElement("div",{className:"mb-4 pt-3 border-t border-line"},
-React.createElement("div",{className:"text-xs text-mute mb-2"},"加時體驗"),
-React.createElement("div",{className:"flex flex-wrap gap-2"},exOpts(P,item).map(x=>React.createElement(Chip,{key:x,on:ex=x,onClick:()=>pick('ex',x)},x?'+'+x+' 分鐘':'不加時',x?React.createElement("span",{className:"block text-[11px] opacity-80 num"},"+",money(x/P.exMin*P.exPrice)):null)))
-),
-date&&React.createElement("div",{className:"mb-4 pt-3 border-t border-line"},
-React.createElement("div",{className:"text-xs text-mute mb-2"},"選擇時段（",md(date),"）"),
-React.createElement("div",{className:"grid grid-cols-4 gap-2"},slots.map(s=>React.createElement(Chip,{key:s.t,on:t=s.t,dis:!s.ok,onClick:()=>pick('t',s.t)},React.createElement("span",{className:"num"},s.t)))),
-React.createElement("div",{className:"text-[11px] text-mute mt-2"},"灰色＝已被預約或時間不夠（每次服務後店家需要 ",pub.rules.buffer," 分鐘整理）")
-),
-ready&&React.createElement("div",{className:"pt-3 border-t border-line"},
-React.createElement("div",{className:"text-xs text-mute mb-2"},"哪裡要加強？（可複選，選填）"),
-React.createElement("div",{className:"flex flex-wrap gap-2"},(pub.rules.focus||[]).map(x=>React.createElement(Chip,{key:x,on:fo.includes(x),onClick:()=>setFo(fo.includes(x)?fo.filter(y=>y!==x):fo.concat(x))},x)))
-)
-),
-React.createElement("div",{className:"fixed left-0 right-0 bottom-0 z-30 bg-sageD text-white shadow-lg"},
-React.createElement("div",{className:"max-w-md mx-auto px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] flex items-center gap-3"},
-React.createElement("div",{className:"flex-1 min-w-0"},
-q?React.createElement(React.Fragment,null,React.createElement("div",{className:"text-xs text-white/80 truncate"},"已選：",q.itemName,ex?'＋'+ex+'分':''),React.createElement("div",{className:"text-sm font-medium num"},date?mdS(date):'未選日期',t?' '+t:''," · ",money(q.amt)))
-:React.createElement("div",{className:"text-sm text-white/80"},"請選擇療程與時段")
-),
-React.createElement("button",{type:"button",disabled:!ready,onClick:()=>setAsk(true),className:"h-10 px-5 rounded-full bg-brown text-white text-sm font-medium disabled:opacity-40 shrink-0"},edit?'確認修改':'確認預約')
-)
-),
-ask&&q&&React.createElement(Sheet,{title:edit?'確認修改':'確認預約',onClose:()=>setAsk(false)},
-React.createElement("div",{className:"rounded-xl bg-card border border-line p-3 text-sm space-y-1"},
-React.createElement("div",{className:"text-lg num font-semibold"},md(date)," ",t),
-React.createElement("div",null,q.itemName,ex?'＋加時 '+ex+' 分鐘':'',"（共 ",q.dur," 分鐘）"),
-React.createElement("div",{className:"num"},money(q.amt)),
-fo.length>0&&React.createElement("div",{className:"text-mute"},"加強：",(pub.rules.focus||[]).filter(x=>fo.includes(x)).join('、'))
-),
-React.createElement("div",{className:"text-xs text-mute my-3"},pub.rules.confirm?'送出後由店家確認，確認後會用 LINE 通知你。':'',"預約前 ",pub.rules.editH," 小時內要修改或取消，請直接聯絡店家。"),
-React.createElement(Err,{e:e}),
-React.createElement(Btn,{className:"w-full",busy:busy,onClick:send},edit?'確認修改':'確認預約')
-)
-);
-}
+  const P=pub.price;
+  const [item,setItem]=useState('');const [ex,setEx]=useState(0);const [date,setDate]=useState('');const [t,setT]=useState('');const [fo,setFo]=useState([]);
+  const [ask,setAsk]=useState(false);const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  useEffect(()=>{if(edit){setItem(edit.item);setEx(edit.ex||0);setDate(edit.date);setT(edit.t);setFo(edit.focus||[])}},[edit&&edit.id]);
+  const q=item?quote(P,item,ex):null;const dur=q?q.dur:(P.base[0]||{}).min||60;
+  const skip=edit?{date:edit.date,t:edit.t,dur:edit.dur}:null;
+  const dates=(pub.dates||[]).filter(d=>d>=addDays(todayTW(),pub.rules.minDays)).map(d=>{const day=(pub.busy||{})[d]||{};const s=slotsOf(pub,d,dur,skip);return {d,off:!!day.off,full:!day.off&&!s.some(x=>x.ok)}});
+  const slots=date?slotsOf(pub,date,dur,skip):[];
+  useEffect(()=>{if(t&&date&&!slots.some(x=>x.t===t&&x.ok))setT('')},[date,dur,pub.at]);
+  const pick=(k,v)=>{setE('');if(k==='item'){setItem(v);const o=exOpts(P,v);if(!o.includes(ex))setEx(0)}if(k==='ex')setEx(v);if(k==='date'){setDate(v);setT('')}if(k==='t')setT(v)};
+  const ready=q&&date&&t;
+  const send=async()=>{setBusy(true);setE('');try{await api(edit?'bkedit':'book',{id:edit&&edit.id,item,ex,date,t,focus:fo});setAsk(false);setItem('');setEx(0);setDate('');setT('');setFo([]);
+    onDone(edit?'已送出修改，等店家確認':pub.rules.confirm?'已送出預約，等店家確認':'預約完成')}catch(x){setE(x.message)}setBusy(false)};
+  const activeMonth=date?Number(date.slice(5,7))+'月':(dates[0]?Number(dates[0].d.slice(5,7))+'月':'');
+  return <section id="book" className={'rounded-2xl bg-card border overflow-hidden mb-3 '+(edit?'border-brown':'border-line')}>
+    <div className="bg-brown text-white text-center text-xs tracking-wider py-2 px-3">
+      {edit?'修改預約模式 — 請重新確認療程與時段':'專屬優先預約 · Priority Booking'}
+    </div>
+    <div className="p-4">
+      <div className="text-center mb-5">
+        <div className="serif text-3xl text-sageD tracking-widest">{edit?'修改預約':'專屬預約'}</div>
+        <div className="text-[11px] uppercase tracking-[0.2em] text-mute mt-1">priority booking</div>
+        <div className="text-xs text-mute mt-1">請選擇您的專屬療程與時段</div>
+        {edit&&<div className="mt-2 flex items-center justify-center gap-2 text-xs text-brown">
+          <span>原本：{md(edit.date)} {edit.t} {itemTxt(edit)}</span>
+          <button className="underline text-mute" onClick={onCancelEdit}>不改了</button>
+        </div>}
+      </div>
+
+      {/* 橫向日期條 */}
+      <div className="mb-5">
+        <div className="flex items-center justify-between mb-2">
+          <span className="serif text-base font-semibold text-ink">{activeMonth || '選擇日期'}</span>
+          <span className="text-[11px] text-mute">左右滑動選擇日期</span>
+        </div>
+        {dates.length?<div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {dates.map(x=>{
+            const on=date===x.d,dis=x.off||x.full;
+            return <button key={x.d} type="button" disabled={dis} onClick={()=>pick('date',x.d)}
+              className={'shrink-0 w-12 py-2 rounded-xl border text-center transition-colors '+(on?'bg-brown border-brown text-white':dis?'bg-bg border-line text-mute/40':'bg-bg/60 border-line text-ink active:bg-brownL')}>
+              <div className="text-base font-semibold num leading-tight">{Number(x.d.slice(8))}</div>
+              <div className="text-[11px] opacity-85 mt-0.5">{x.off?'休':x.full?'滿':WD[wday(x.d)]}</div>
+            </button>;
+          })}
+        </div>:<div className="text-sm text-mute">目前沒有開放預約的日期</div>}
+      </div>
+
+      {/* 雙欄服務卡片 */}
+      <div className="mb-4">
+        <div className="grid grid-cols-2 gap-3">
+          {P.base.map((b,idx)=>{
+            const on=item===b.id;
+            const Icon=EditorialIcons[idx%EditorialIcons.length];
+            return <button key={b.id} type="button" onClick={()=>pick('item',b.id)}
+              className={'relative rounded-xl border p-3.5 text-center transition-all flex flex-col items-center justify-between min-h-[132px] '+(on?'border-brown bg-brownL/35 ring-1 ring-brown':'border-line bg-bg/40 active:bg-sageL/40')}>
+              <span className="absolute top-2 right-2.5 text-[11px] text-mute num">{String(idx+1).padStart(2,'0')}</span>
+              <div className="mt-2 mb-2"><Icon/></div>
+              <div className="serif font-semibold text-[15px] text-ink leading-snug">{b.name}</div>
+              <div className="text-xs text-mute num mt-1.5 pt-1.5 border-t border-line/70 w-full">{b.min}分鐘 | {money(b.price)}</div>
+            </button>;
+          })}
+        </div>
+      </div>
+
+      {/* 加時選項 */}
+      {item&&P.exMin>0&&<div className="mb-4 pt-3 border-t border-line">
+        <div className="text-xs text-mute mb-2">加時體驗</div>
+        <div className="flex flex-wrap gap-2">
+          {exOpts(P,item).map(x=><Chip key={x} on={ex===x} onClick={()=>pick('ex',x)}>
+            {x?'+'+x+' 分鐘':'不加時'}
+            {x?<span className="block text-[11px] opacity-80 num">+{money(x/P.exMin*P.exPrice)}</span>:null}
+          </Chip>)}
+        </div>
+      </div>}
+
+      {/* 時段選擇 */}
+      {date&&<div className="mb-4 pt-3 border-t border-line">
+        <div className="text-xs text-mute mb-2">選擇時段（{md(date)}）</div>
+        <div className="grid grid-cols-4 gap-2">
+          {slots.map(s=><Chip key={s.t} on={t===s.t} dis={!s.ok} onClick={()=>pick('t',s.t)}><span className="num">{s.t}</span></Chip>)}
+        </div>
+        <div className="text-[11px] text-mute mt-2">灰色＝已被預約或時間不夠（每次服務後店家需要 {pub.rules.buffer} 分鐘整理）</div>
+      </div>}
+
+      {/* 加強部位 */}
+      {ready&&<div className="pt-3 border-t border-line">
+        <div className="text-xs text-mute mb-2">哪裡要加強？（可複選，選填）</div>
+        <div className="flex flex-wrap gap-2">{(pub.rules.focus||[]).map(x=><Chip key={x} on={fo.includes(x)} onClick={()=>setFo(fo.includes(x)?fo.filter(y=>y!==x):fo.concat(x))}>{x}</Chip>)}</div>
+      </div>}
+    </div>
+
+    {/* 底部深色浮動確認欄 */}
+    <div className="fixed left-0 right-0 bottom-0 z-30 bg-sageD text-white shadow-lg">
+      <div className="max-w-md mx-auto px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          {q?<><div className="text-xs text-white/80 truncate">已選：{q.itemName}{ex?'＋'+ex+'分':''}</div>
+            <div className="text-sm font-medium num">{date?mdS(date):'未選日期'}{t?' '+t:''} · {money(q.amt)}</div></>
+            :<div className="text-sm text-white/80">請選擇療程與時段</div>}
+        </div>
+        <button type="button" disabled={!ready} onClick={()=>setAsk(true)}
+          className="h-10 px-5 rounded-full bg-brown text-white text-sm font-medium disabled:opacity-40 shrink-0">
+          {edit?'確認修改':'確認預約'}
+        </button>
+      </div>
+    </div>
+
+    {ask&&q&&<Sheet title={edit?'確認修改':'確認預約'} onClose={()=>setAsk(false)}>
+      <div className="rounded-xl bg-card border border-line p-3 text-sm space-y-1">
+        <div className="text-lg num font-semibold">{md(date)} {t}</div><div>{q.itemName}{ex?'＋加時 '+ex+' 分鐘':''}（共 {q.dur} 分鐘）</div><div className="num">{money(q.amt)}</div>{fo.length>0&&<div className="text-mute">加強：{(pub.rules.focus||[]).filter(x=>fo.includes(x)).join('、')}</div>}</div>
+      <div className="text-xs text-mute my-3">{pub.rules.confirm?'送出後由店家確認，確認後會用 LINE 通知你。':''}預約前 {pub.rules.editH} 小時內要修改或取消，請直接聯絡店家。</div>
+      <Err e={e}/><Btn className="w-full" busy={busy} onClick={send}>{edit?'確認修改':'確認預約'}</Btn></Sheet>}
+  </section>}
 function ReviewSheet({id,b,onClose,onDone}){
-const [s,setS]=useState(0);const [txt,setTxt]=useState('');const [busy,setBusy]=useState(false);const [e,setE]=useState('');
-const go=async()=>{setBusy(true);setE('');try{await api('review',{id,stars:s,text:txt});onDone()}catch(x){setE(x.message)}setBusy(false)};
-return React.createElement(Sheet,{title:"評價這次的服務",onClose:onClose},
-b?React.createElement("div",{className:"text-sm text-mute mb-3"},md(b.date)," ",itemTxt(b)):React.createElement("div",{className:"text-sm text-mute mb-3"},"讀取中…"),
-React.createElement("div",{className:"flex justify-center gap-2 mb-3"},[1,2,3,4,5].map(n=>React.createElement("button",{key:n,className:'text-4xl '+(n<=s?'text-brown':'text-line'),onClick:()=>setS(n),"aria-label":n+' 顆星'},"★"))),
-React.createElement("textarea",{className:"w-full h-24 p-3 rounded-xl border border-line bg-card",maxLength:500,value:txt,onChange:x=>setTxt(x.target.value),placeholder:"想對店家說的話（選填，只有店家看得到）"}),
-React.createElement(Err,{e:e}),React.createElement(Btn,{className:"w-full mt-3",disabled:!s||!b,busy:busy,onClick:go},"送出評價"))}
-/* ========== 進入點 ========== /
-function viewOf(){const q=new URLSearchParams(location.search);let v=q.get('view')||'',rv=q.get('rv')||'';
-const st=q.get('liff.state');if(st){const q2=new URLSearchParams(st.replace(/^[^?]?/,''));v=v||q2.get('view')||'';rv=rv||q2.get('rv')||''}
-return {admin:v==='admin',rv,bk:q.get('bk')||'',act:q.get('act')||''}}
-function App(){
-const [err,setErr]=useState('');const V=useMemo(viewOf,[]);const [uid,setUid]=useState(()=>jget('uid',''));
-useEffect(()=>{BOOT.then(()=>{if(!jget('uid',''))jset('uid','anon');setUid(jget('uid',''))}).catch(e=>setErr(e.message))},[]);
-if(err)return React.createElement("div",{className:"p-6 text-center text-warn"},"✗ ",err);
-if(!uid)return React.createElement("div",{className:"p-10 text-center text-mute"},React.createElement(Spin,null),"載入中…");
-return React.createElement(GuestApp,{key:uid,rv:V.rv});
+  const [s,setS]=useState(0);const [txt,setTxt]=useState('');const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  const go=async()=>{setBusy(true);setE('');try{await api('review',{id,stars:s,text:txt});onDone()}catch(x){setE(x.message)}setBusy(false)};
+  return <Sheet title="評價這次的服務" onClose={onClose}>
+    {b?<div className="text-sm text-mute mb-3">{md(b.date)} {itemTxt(b)}</div>:<div className="text-sm text-mute mb-3">讀取中…</div>}
+    <div className="flex justify-center gap-2 mb-3">{[1,2,3,4,5].map(n=><button key={n} className={'text-4xl '+(n<=s?'text-brown':'text-line')} onClick={()=>setS(n)} aria-label={n+' 顆星'}>★</button>)}</div>
+    <textarea className="w-full h-24 p-3 rounded-xl border border-line bg-card" maxLength={500} value={txt} onChange={x=>setTxt(x.target.value)} placeholder="想對店家說的話（選填，只有店家看得到）"/>
+    <Err e={e}/><Btn className="w-full mt-3" disabled={!s||!b} busy={busy} onClick={go}>送出評價</Btn></Sheet>}
+
+
+/* ========== 主人：管理後台 ========== */
+function AdminApp({focus}){
+  const [tab,setTab]=useState(()=>focus?'bk':jget('tab','bk'));   // 從 Telegram 按鈕打開某筆預約：直接到預約分頁
+  const A=useSWR('adm','a.init',{},['bk','off','set','msg','tg','cust']),D=A.v,err=A.err,busy=A.busy;
+  const [toast,say]=useToast();
+  const load=A.reload;
+  const go=t=>{setTab(t);jset('tab',t);window.scrollTo(0,0)};
+  const pend=D?D.bk.filter(b=>b.st==='pend').length:0;
+  const tabs=[['bk','預約',pend],['cust','客人'],['inc','收入'],['more','更多']];
+  return <div className="max-w-md mx-auto px-4 pt-4 pb-28">
+    <header className="flex items-center gap-2 mb-3"><div className="flex-1"><div className="serif text-xl text-sageD">{D?D.S.shop.name:'管理後台'}</div><div className="text-xs text-mute">管理後台</div></div>
+      <button className="h-9 px-3 rounded-full border border-line bg-card text-sm" onClick={load} disabled={busy}>{busy?<Spin/>:'↻'} 重新整理</button>
+</header>
+    <Upd on={busy&&!!D}/>
+    {err&&<div className="rounded-xl bg-warnL text-warn text-sm px-3 py-2 mb-3">✗ {err}</div>}
+    {!D?<div className="text-center text-mute py-10"><Spin/>讀取中…</div>:<>
+      {tab==='bk'&&<BkTab D={D} reload={load} say={say} focus={focus}/>}
+      {tab==='cust'&&<CustTab D={D} say={say}/>}
+      {tab==='inc'&&<IncTab D={D} say={say}/>}
+      {tab==='more'&&<MoreTab D={D} reload={load} say={say}/>}
+    </>}
+    <nav className="fixed left-0 right-0 bottom-0 z-30 bg-card/95 backdrop-blur border-t border-line"><div className="max-w-md mx-auto grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
+      {tabs.map(([k,l,n])=><button key={k} onClick={()=>go(k)} className={'h-14 text-sm relative '+(tab===k?'text-sageD font-semibold':'text-mute')}>{l}{n>0&&<span className="absolute top-2 ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-warn text-white text-[11px] leading-[18px]">{n}</span>}{tab===k&&<span className="absolute left-1/2 -translate-x-1/2 bottom-2 w-6 h-0.5 rounded bg-sage"></span>}</button>)}
+    </div></nav>{toast}<DialogHost/></div>;
 }
-BOOT=liffBoot().then(ok=>{if(!ok)return new Promise(()=>{})});
-ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App,null));
+/* ---- 預約 ---- */
+function BkTab({D,reload,say,focus}){
+  const [fc,setFc]=useState(focus);useEffect(()=>{if(fc)setFc(null)},[]);   // 只在打開的那一次帶到那筆預約
+  const F=b=>fc&&fc.bk===b.id?(fc.act||'open'):'';
+  const [add,setAdd]=useState(false);const today=D.today;
+  const by=st=>D.bk.filter(b=>st.includes(b.st));
+  const pend=by(['pend']).sort(cmpBk),adj=by(['adj']).sort(cmpBk);
+  const up=by(['ok','here']).filter(b=>b.date>=addDays(today,-1)).sort(cmpBk);
+  const past=D.bk.filter(b=>['done','noshow','cancel','reject'].includes(b.st)).sort((a,b)=>-cmpBk(a,b)).slice(0,40);
+  const groups={};up.forEach(b=>{(groups[b.date]=groups[b.date]||[]).push(b)});
+  return <div>
+    <Btn className="w-full mb-3" onClick={()=>setAdd(true)}>＋ 幫客人新增預約</Btn>
+    {pend.length>0&&<><H t="待確認" n={pend.length} warn/>{pend.map(b=><BkCard key={b.id} b={b} D={D} reload={reload} say={say} foc={F(b)}/>)}</>}
+    {adj.length>0&&<><H t="等客人回覆調整" n={adj.length}/>{adj.map(b=><BkCard key={b.id} b={b} D={D} reload={reload} say={say} foc={F(b)}/>)}</>}
+    <H t="接下來的預約" n={up.length}/>
+    {Object.keys(groups).length?Object.keys(groups).map(d=><div key={d}><div className={'text-sm font-semibold mt-2 mb-1 '+(d===today?'text-warn':'text-sageD')}>{md(d)}{d===today?'・今天':''}</div>{groups[d].map(b=><BkCard key={b.id} b={b} D={D} reload={reload} say={say} foc={F(b)} grouped/>)}</div>)
+      :<div className="text-sm text-mute py-2">沒有已確認的預約</div>}
+    <Fold title="最近紀錄" sum={past.length+' 筆'}>{past.map(b=><BkCard key={b.id} b={b} D={D} reload={reload} say={say} foc={F(b)} small/>)}</Fold>
+    {add&&<AddBk D={D} onClose={()=>setAdd(false)} onDone={()=>{setAdd(false);say('已新增預約');reload()}}/>}
+  </div>}
+const cmpBk=(a,b)=>(a.date+a.t)<(b.date+b.t)?-1:(a.date+a.t)>(b.date+b.t)?1:0;
+const H=({t,n,warn})=><div className="flex items-center gap-2 mt-4 mb-2"><span className={'font-semibold '+(warn?'text-warn':'text-sageD')}>{t}</span>{n!=null&&<span className="text-xs text-mute">{n} 筆</span>}</div>;
+function BkCard({b,D,reload,say,small,grouped,foc}){
+  const [open,setOpen]=useState(!!foc);const [busy,setBusy]=useState('');const [e,setE]=useState('');
+  const [sh,setSh]=useState(()=>foc==='adj'&&['pend','ok','adj'].includes(b.st)?'adj':foc==='done'&&['here','ok'].includes(b.st)?'done':'');
+  const ref=useRef(null);useEffect(()=>{if(foc&&ref.current)ref.current.scrollIntoView({block:'center'})},[]);
+  const act=async(op,extra,ok)=>{setBusy(op);setE('');try{await api('a.bkset',Object.assign({id:b.id,op},extra||{}));say(ok);setSh('');await reload()}catch(x){setE(x.message)}setBusy('')};
+  const ask=async(op,q,ok)=>{const m=(await prm(q,''));if(m===null)return;act(op,{msg:m},ok)};
+  return <div ref={ref} className={'rounded-xl border bg-card mb-2 '+(foc?'ring-2 ring-sage ':'')+(b.st==='pend'?'border-brown/60':'border-line')}>
+    <button className="w-full text-left px-3 py-2.5" onClick={()=>setOpen(!open)}>
+      <div className="flex items-center gap-2"><b className="num">{grouped?'':(small?mdS(b.date):md(b.date))+' '}{b.t}</b><span className="flex-1 truncate">{b.name}</span><Tag st={b.st}/></div>
+      <div className="text-sm text-mute truncate">{itemTxt(b)}・{b.dur} 分・<span className="num">{money(b.paid?b.paid.amt:b.amt)}</span>{b.paid?'（'+b.paid.pay+'）':''}</div>
+      {b.st==='adj'&&b.adj&&<div className="text-xs text-brown">建議改到 {md(b.adj.date)} {b.adj.t}</div>}
+      {b.note&&<div className="text-xs text-brown">{/^加強：/.test(b.note)?'💆 ':'備註：'}{b.note}</div>}
+    </button>
+    {open&&<div className="px-3 pb-3 text-sm">
+      <div className="flex gap-3 text-xs text-mute mb-2">{b.phone&&<a className="text-sageD underline" href={'tel:'+b.phone}>{fmtPhone(b.phone)}</a>}<span>{md(b.date)} {b.t}～{hm(tm(b.t)+b.dur)}</span></div>
+      <div className="text-xs text-mute space-y-0.5 mb-2">{(b.hist||[]).map((h,i)=><div key={i}>{clock(h.at)} {h.by}：{h.txt}</div>)}{b.why&&<div>原因：{b.why}</div>}</div>
+    </div>}
+    <div className="px-3 pb-3 flex flex-wrap gap-2">
+      {b.st==='pend'&&<><Btn className="h-9 text-sm flex-1" busy={busy==='confirm'} onClick={()=>act('confirm',{},'已確認，已通知客人')}>確認</Btn><Btn kind="o" className="h-9 text-sm" onClick={()=>setSh('adj')}>調整時間</Btn><Btn kind="w" className="h-9 text-sm" busy={busy==='reject'} onClick={()=>ask('reject','不成立的原因（會告訴客人，可留空）','已通知客人預約不成立')}>不成立</Btn></>}
+      {b.st==='ok'&&<><Btn className="h-9 text-sm flex-1" busy={busy==='here'} onClick={()=>act('here',{},'已到店')}>到店</Btn><Btn kind="g" className="h-9 text-sm" busy={busy==='noshow'} onClick={async()=>(await cfm('標記為未到？'))&&act('noshow',{},'已標記未到')}>未到</Btn>{!small&&open&&<><Btn kind="o" className="h-9 text-sm" onClick={()=>setSh('adj')}>調整</Btn><Btn kind="w" className="h-9 text-sm" busy={busy==='cancel'} onClick={()=>ask('cancel','取消原因（會告訴客人，可留空）','已取消，已通知客人')}>取消</Btn></>}</>}
+      {b.st==='here'&&<Btn className="h-9 text-sm flex-1" onClick={()=>setSh('done')}>完成・收款</Btn>}
+      {b.st==='adj'&&open&&<Btn kind="w" className="h-9 text-sm" busy={busy==='cancel'} onClick={()=>ask('cancel','取消原因（會告訴客人，可留空）','已取消')}>取消預約</Btn>}
+      {['here','noshow','done'].includes(b.st)&&open&&<Btn kind="g" className="h-9 text-sm" busy={busy==='undo'} onClick={async()=>(await cfm(b.st==='done'?'復原成「已到店」？這筆收入會刪除':'復原成「已確認」？'))&&act('undo',{},'已復原')}>復原</Btn>}
+    </div>
+    <div className="px-3"><Err e={e}/></div>
+    {sh==='adj'&&<AdjSheet b={b} D={D} onClose={()=>setSh('')} onSend={(x)=>act('adjust',x,'已把建議時間傳給客人')} busy={busy==='adjust'} e={e}/>}
+    {sh==='done'&&<DoneSheet b={b} D={D} onClose={()=>setSh('')} onSend={(x)=>act('done',x,'已完成並記入收入')} busy={busy==='done'} e={e}/>}
+  </div>}
+function AdjSheet({b,D,onClose,onSend,busy,e}){
+  const [date,setDate]=useState(b.date);const [t,setT]=useState(b.t);const [msg,setMsg]=useState('');
+  return <Sheet title="建議新的時間" onClose={onClose}>
+    <div className="text-sm text-mute mb-3">{b.name}・{itemTxt(b)}（{b.dur} 分）・原本 {md(b.date)} {b.t}</div>
+    <div className="grid grid-cols-2 gap-2"><Field label="日期"><input type="date" className={inp} value={date} onChange={x=>setDate(x.target.value)}/></Field><Field label="時間"><input type="time" step="1800" className={inp} value={t} onChange={x=>setT(x.target.value)}/></Field></div>
+    <Field label="說明（會傳給客人，選填）"><input className={inp} maxLength={200} value={msg} onChange={x=>setMsg(x.target.value)} placeholder="例：那天臨時有事，改晚一小時可以嗎？"/></Field>
+    <Err e={e}/>{e&&/已經有預約|不營業/.test(e)&&<Btn kind="w" className="w-full mb-2" busy={busy} onClick={()=>onSend({date,t,msg,force:true})}>仍然傳給客人（忽略衝突）</Btn>}
+    <Btn className="w-full" busy={busy} onClick={()=>onSend({date,t,msg})}>傳給客人確認</Btn>
+    <div className="text-[11px] text-mute mt-2">客人在預約頁接受後才會改時間；不接受就取消這筆預約。</div></Sheet>}
+function DoneSheet({b,D,onClose,onSend,busy,e}){
+  const pays=D.S.rules.pays;const [amt,setAmt]=useState(String(b.amt));const [pay,setPay]=useState(pays[0]);
+  return <Sheet title="完成・收款" onClose={onClose}>
+    <div className="text-sm text-mute mb-3">{b.name}・{itemTxt(b)}（{b.dur} 分）</div>
+    <Field label="實收金額" hint={'價目表價格 '+money(b.amt)}><input className={inp+' num text-lg'} inputMode="numeric" value={amt} onChange={x=>setAmt(x.target.value.replace(/\D/g,''))}/></Field>
+    <Field label="付款方式"><div className="flex flex-wrap gap-2">{pays.map(p=><Chip key={p} on={pay===p} onClick={()=>setPay(p)}>{p}</Chip>)}</div></Field>
+    <Err e={e}/><Btn className="w-full" busy={busy} onClick={()=>onSend({amt:Number(amt),pay})}>完成{D.S.rules.review&&b.uid?'（會發評價邀請給客人）':''}</Btn></Sheet>}
+function AddBk({D,onClose,onDone}){
+  const P=D.S.price;const [C,setC]=useState(null);const [q,setQ]=useState('');const [c,setCu]=useState(null);
+  const [f,setF]=useState({name:'',phone:'',item:P.base[0].id,ex:0,date:D.dates[0]||D.today,t:D.S.rules.open,note:'',push:true});
+  const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  useEffect(()=>{api('a.cust').then(j=>setC(j.list)).catch(()=>setC([]))},[]);
+  const set=(k,v)=>{setF(p=>Object.assign({},p,{[k]:v}));setE('')};
+  const qq=quote(P,f.item,f.ex);
+  const hits=C&&q?C.filter(x=>(x.name+x.phone).includes(q)).slice(0,6):[];
+  const go=async force=>{setBusy(true);setE('');try{await api('a.bkadd',Object.assign({},f,{uid:c?c.uid:'',force:!!force}));onDone()}catch(x){setE(x.message)}setBusy(false)};
+  return <Sheet title="幫客人新增預約" onClose={onClose}>
+    {c?<div className="flex items-center gap-2 rounded-xl bg-sageL px-3 py-2 mb-3"><span className="flex-1">{c.name}{c.title} <span className="num text-mute text-sm">{fmtPhone(c.phone)}</span></span><button className="text-sm underline" onClick={()=>setCu(null)}>換人</button></div>
+      :<><Field label="找會員（姓名或手機）"><input className={inp} value={q} onChange={x=>setQ(x.target.value)} placeholder={C?'輸入搜尋':'讀取中…'}/></Field>
+        {hits.map(x=><button key={x.uid} className="block w-full text-left px-3 py-2 border-b border-line text-sm" onClick={()=>{setCu(x);setQ('')}}>{x.name}{x.title} <span className="num text-mute">{fmtPhone(x.phone)}</span></button>)}
+        <div className="text-xs text-mute my-2">不是會員：直接填姓名、電話</div>
+        <div className="grid grid-cols-2 gap-2"><input className={inp} placeholder="姓名" value={f.name} onChange={x=>set('name',x.target.value)}/><input className={inp+' num'} placeholder="電話" inputMode="tel" value={f.phone} onChange={x=>set('phone',x.target.value)}/></div></>}
+    <Field label="項目"><select className={inp} value={f.item} onChange={x=>{set('item',x.target.value);set('ex',0)}}>{P.base.map(b=><option key={b.id} value={b.id}>{b.name} {b.min} 分鐘 {money(b.price)}</option>)}</select></Field>
+    <Field label="加時"><select className={inp} value={f.ex} onChange={x=>set('ex',Number(x.target.value))}>{exOpts(P,f.item).map(x=><option key={x} value={x}>{x?'+'+x+' 分鐘':'不加時'}</option>)}</select></Field>
+    <div className="grid grid-cols-2 gap-2"><Field label="日期"><input type="date" className={inp} value={f.date} onChange={x=>set('date',x.target.value)}/></Field><Field label="時間"><input type="time" step="1800" className={inp} value={f.t} onChange={x=>set('t',x.target.value)}/></Field></div>
+    <Field label="備註"><input className={inp} value={f.note} onChange={x=>set('note',x.target.value)}/></Field>
+    {c&&<label className="flex items-center gap-2 text-sm mb-3"><input type="checkbox" checked={f.push} onChange={x=>set('push',x.target.checked)}/>用 LINE 通知客人（用 1 則額度）</label>}
+    <div className="text-sm mb-2">{qq&&<>共 {qq.dur} 分鐘・<span className="num">{money(qq.amt)}</span></>}</div>
+    <Err e={e}/>{e&&/已經有預約|不營業/.test(e)&&<Btn kind="w" className="w-full mb-2" busy={busy} onClick={()=>go(true)}>仍然新增（忽略衝突）</Btn>}
+    <Btn className="w-full" busy={busy} disabled={!c&&!f.name} onClick={()=>go(false)}>新增（直接成立）</Btn></Sheet>}
+/* ---- 客人 ---- */
+function CustTab({D,say}){
+  const X=useSWR('cust','a.cust',{},['cust','bk']),L=X.v&&X.v.list,e=X.err;const [q,setQ]=useState('');const [open,setOpen]=useState('');const [show,setShow]=useState(30);
+  const setL=list=>X.set(Object.assign({},X.v,{list}));
+  if(!L)return <div className="text-center text-mute py-6">{e?<span className="text-warn">✗ {e}</span>:<><Spin/>讀取中…</>}</div>;
+  const s=q.trim();const list=L.filter(c=>!s||(c.name+c.title+c.phone).includes(s)).sort((a,b)=>(b.last||'').localeCompare(a.last||'')||b.at-a.at);
+  return <div>
+    <input className={inp+' mb-3'} value={q} onChange={x=>setQ(x.target.value)} placeholder={'搜尋姓名或手機（共 '+L.length+' 位）'}/>
+    {list.slice(0,show).map(c=><CustRow key={c.uid} c={c} open={open===c.uid} onOpen={()=>setOpen(open===c.uid?'':c.uid)} onSaved={(m,x)=>{say(m);setL(L.map(y=>y.uid===x.uid?Object.assign({},y,x):y))}}/>)}
+    {list.length>show&&<Btn kind="g" className="w-full" onClick={()=>setShow(show+30)}>再顯示 30 位</Btn>}
+    {!list.length&&<div className="text-sm text-mute">{s?'找不到「'+s+'」':'還沒有會員'}</div>}
+  </div>}
+function CustRow({c,open,onOpen,onSaved}){
+  const [note,setNote]=useState(c.note||'');const [busy,setBusy]=useState('');const [e,setE]=useState('');
+  const save=async(x,m)=>{setBusy(Object.keys(x)[0]);setE('');try{const j=await api('a.custset',Object.assign({uid:c.uid},x));onSaved(m,j.cust)}catch(y){setE(y.message)}setBusy('')};
+  const black=async()=>{if(c.black){save({black:false},'已移出黑名單');return}const w=(await prm('加入黑名單的原因（只有你看得到）',''));if(w===null)return;save({black:true,why:w},'已加入黑名單')};
+  return <div className="rounded-xl border border-line bg-card mb-2">
+    <button className="w-full text-left px-3 py-2.5 flex items-center gap-2" onClick={onOpen}>
+      <span className="flex-1 min-w-0"><span className="font-medium">{c.name}{c.title}</span>{c.black&&<span className="ml-1 text-[11px] text-warn">黑名單</span>}{c.fut>0&&<span className="ml-1 text-[11px] text-sageD">有預約</span>}<span className="block text-xs text-mute num">{fmtPhone(c.phone)}</span></span>
+      <span className="text-right text-xs text-mute num">{c.visits||0} 次{c.noshow?<span className="text-warn">・未到 {c.noshow}</span>:''}<span className="block">{c.last?'上次 '+mdS(c.last):'還沒來過'}</span></span></button>
+    {open&&<div className="px-3 pb-3 text-sm space-y-2">
+      <div className="flex gap-3 text-xs"><a className="text-sageD underline" href={'tel:'+c.phone}>撥打電話</a>{c.birth&&<span className="text-mute">生日 {c.birth}</span>}<span className="text-mute">加入 {clock(c.at)}</span></div>
+      <div><div className="text-xs text-mute mb-1">內部備註（只有你看得到）</div><textarea className="w-full h-20 p-2 rounded-xl border border-line bg-bg text-sm" maxLength={500} value={note} onChange={x=>setNote(x.target.value)} placeholder="例：力道偏重、右肩舊傷"/>
+        {note!==(c.note||'')&&<Btn className="h-9 text-sm mt-1" busy={busy==='note'} onClick={()=>save({note},'備註已儲存')}>儲存備註</Btn>}</div>
+      <div className="flex items-center gap-2"><span className="flex-1 text-xs text-mute">{c.black?'黑名單原因：'+(c.blackWhy||'—'):'黑名單的客人不能線上預約'}</span><Btn kind={c.black?'g':'w'} className="h-9 text-sm" busy={busy==='black'} onClick={black}>{c.black?'移出黑名單':'加入黑名單'}</Btn></div>
+      <Err e={e}/>
+      <div className="text-xs text-mute">預約紀錄</div>
+      <CustHist uid={c.uid}/>
+    </div>}
+  </div>}
+function CustHist({uid}){const X=useSWR('cbk.'+uid,'a.custbk',{uid},['bk','inc']),H=X.v;
+  if(!H)return <div className="text-xs text-mute">{X.err?'✗ '+X.err:<><Spin/>讀取中…</>}</div>;
+  return <>{H.bk.slice().sort((a,b)=>-cmpBk(a,b)).slice(0,10).map(b=><div key={b.id} className="flex gap-2 text-xs py-1 border-b border-line last:border-0"><span className="num">{mdS(b.date)} {b.t}</span><span className="flex-1 truncate">{itemTxt(b)}</span><Tag st={b.st}/></div>)}
+    {!H.bk.length&&<div className="text-xs text-mute">沒有預約紀錄</div>}</>}
+/* ---- 收入 ---- */
+function IncTab({D,say}){
+  const [ym,setYm]=useState(todayTW().slice(0,7));const [add,setAdd]=useState(false);
+  const X=useSWR('inc.'+ym,'a.income',{ym},['inc']),R=X.v&&X.v.rows,e=X.err,load=X.reload;
+  const mv=n=>{const [y,m]=ym.split('-').map(Number),d=new Date(Date.UTC(y,m-1+n,1));setYm(d.toISOString().slice(0,7))};
+  const rows=R||[];const sum=rows.reduce((a,r)=>a+r.amt,0);
+  const grp=(f)=>{const o={};rows.forEach(r=>{const k=f(r);o[k]=o[k]||{n:0,amt:0};o[k].n++;o[k].amt+=r.amt});return o};
+  const byPay=grp(r=>r.pay||'未填'),byDay=grp(r=>r.date),byItem=grp(r=>r.itemName||'—'),byHour=grp(r=>r.t?r.t.slice(0,2)+':00':'—'),exN=rows.filter(r=>r.ex>0).length;
+  const csv=()=>{const head=['日期','時間','客人','項目','基本分鐘','加時分鐘','金額','付款方式'];const lines=[head].concat(rows.slice().sort((a,b)=>(a.date+a.t)<(b.date+b.t)?-1:1).map(r=>[r.date,r.t||'',r.name||'',r.itemName||'',r.min||0,r.ex||0,r.amt,r.pay||'']));
+    const txt='﻿'+lines.map(l=>l.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download='收入-'+ym+'.csv';a.click();say('已下載（LINE 裡下載不了的話，請用手機瀏覽器開管理後台）')};
+  const Bar=({k,v,max})=><div className="flex items-center gap-2 text-sm py-1"><span className="w-28 shrink-0 truncate">{k}</span><span className="flex-1 h-2 rounded bg-sageL overflow-hidden"><span className="block h-full bg-sage" style={{width:(max?v.amt/max*100:0)+'%'}}></span></span><span className="num w-24 text-right">{money(v.amt)}<span className="text-mute text-xs"> /{v.n}</span></span></div>;
+  const bars=o=>{const ks=Object.keys(o).sort((a,b)=>o[b].amt-o[a].amt);const mx=ks.length?o[ks[0]].amt:0;return ks.map(k=><Bar key={k} k={k} v={o[k]} max={mx}/>)};
+  return <div>
+    <div className="flex items-center gap-2 mb-3"><button className="w-10 h-10 rounded-full border border-line bg-card" onClick={()=>mv(-1)}>‹</button><b className="flex-1 text-center num">{ym.replace('-',' 年 ')} 月</b><button className="w-10 h-10 rounded-full border border-line bg-card" onClick={()=>mv(1)}>›</button></div>
+    <Err e={e}/>
+    {!R?<div className="text-center text-mute py-6">{e?'':<><Spin/>讀取中…</>}</div>:<>
+      <div className="grid grid-cols-3 gap-2 mb-3">{[['收入',money(sum)],['筆數',rows.length],['平均客單',money(rows.length?sum/rows.length:0)]].map(([k,v])=><div key={k} className="rounded-xl bg-card border border-line p-3 text-center"><div className="text-xs text-mute">{k}</div><div className="serif text-lg text-brown num">{v}</div></div>)}</div>
+      <div className="rounded-xl bg-card border border-line p-3 mb-3"><div className="text-xs text-mute mb-1">付款方式</div>{bars(byPay)}{rows.length>0&&<div className="text-xs text-mute mt-1">有加時的 {exN} 筆（{Math.round(exN/rows.length*100)}%）</div>}</div>
+      <Fold title="每日收入" sum={Object.keys(byDay).length+' 天'}>{Object.keys(byDay).sort().reverse().map(d=><div key={d} className="flex text-sm py-1.5 border-b border-line last:border-0"><span className="flex-1 num">{md(d)}</span><span className="text-mute text-xs mr-2">{byDay[d].n} 筆</span><span className="num">{money(byDay[d].amt)}</span></div>)}</Fold>
+      <Fold title="依項目" sum="">{bars(byItem)}</Fold>
+      <Fold title="依時段" sum="">{Object.keys(byHour).sort().map(k=><Bar key={k} k={k} v={byHour[k]} max={Math.max(...Object.values(byHour).map(x=>x.amt))}/>)}</Fold>
+      <Fold title="明細" sum={rows.length+' 筆'}>{rows.slice().sort((a,b)=>(a.date+a.t)<(b.date+b.t)?1:-1).map(r=><IncRow key={r.id} r={r} onDel={load} say={say}/>)}</Fold>
+      <div className="grid grid-cols-2 gap-2"><Btn kind="o" disabled={!rows.length} onClick={csv}>下載 CSV</Btn>{D.S.rules.walkin?<Btn kind="g" onClick={()=>setAdd(true)}>＋ 現場客</Btn>:<div className="text-xs text-mute self-center">全預約制（設定可開放現場客）</div>}</div>
+    </>}
+    {add&&<WalkIn D={D} onClose={()=>setAdd(false)} onDone={()=>{setAdd(false);say('已新增');load()}}/>}
+  </div>}
+function IncRow({r,onDel,say}){const [busy,setBusy]=useState(false);
+  const del=async()=>{if(!(await cfm('刪除這筆現場客收入？')))return;setBusy(true);try{await api('a.incdel',{id:r.id});say('已刪除');onDel()}catch(x){say('✗ '+x.message)}setBusy(false)};
+  return <div className="flex items-center gap-2 text-sm py-1.5 border-b border-line last:border-0"><span className="num text-mute w-20 shrink-0">{mdS(r.date)} {r.t}</span><span className="flex-1 min-w-0 truncate">{r.name}・{r.itemName}{r.ex?'＋'+r.ex+'分':''}</span><span className="text-xs text-mute">{r.pay}</span><span className="num">{money(r.amt)}</span>{!r.bk&&<button className="text-xs text-warn" disabled={busy} onClick={del}>刪</button>}</div>}
+function WalkIn({D,onClose,onDone}){const P=D.S.price;const [f,setF]=useState({name:'',item:P.base[0].id,ex:0,date:D.today,t:'',amt:'',pay:D.S.rules.pays[0]});const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  const set=(k,v)=>setF(p=>Object.assign({},p,{[k]:v}));const q=quote(P,f.item,f.ex);
+  const go=async()=>{setBusy(true);setE('');try{await api('a.incadd',Object.assign({},f,{amt:f.amt===''?q.amt:Number(f.amt)}));onDone()}catch(x){setE(x.message)}setBusy(false)};
+  return <Sheet title="新增現場客" onClose={onClose}>
+    <Field label="姓名（選填）"><input className={inp} value={f.name} onChange={x=>set('name',x.target.value)}/></Field>
+    <Field label="項目"><select className={inp} value={f.item} onChange={x=>{set('item',x.target.value);set('ex',0)}}>{P.base.map(b=><option key={b.id} value={b.id}>{b.name} {b.min} 分鐘</option>)}</select></Field>
+    <Field label="加時"><select className={inp} value={f.ex} onChange={x=>set('ex',Number(x.target.value))}>{exOpts(P,f.item).map(x=><option key={x} value={x}>{x?'+'+x+' 分鐘':'不加時'}</option>)}</select></Field>
+    <div className="grid grid-cols-2 gap-2"><Field label="日期"><input type="date" className={inp} value={f.date} onChange={x=>set('date',x.target.value)}/></Field><Field label="實收"><input className={inp+' num'} inputMode="numeric" placeholder={q?String(q.amt):''} value={f.amt} onChange={x=>set('amt',x.target.value.replace(/\D/g,''))}/></Field></div>
+    <Field label="付款方式"><div className="flex gap-2">{D.S.rules.pays.map(p=><Chip key={p} on={f.pay===p} onClick={()=>set('pay',p)}>{p}</Chip>)}</div></Field>
+    <Err e={e}/><Btn className="w-full" busy={busy} onClick={go}>新增</Btn></Sheet>}
+/* ---- 更多 ---- */
+function MoreTab({D,reload,say}){
+  const [p,setP]=useState('');
+  const items=[['off','🗓','公休／臨時不營業'],['ann','📢','公告'],['stock','📦','庫存'],['rv','⭐','評價'],['msg','🔔','推播與 Telegram'],['set','⚙️','店家設定']];
+  if(p){const it=items.find(x=>x[0]===p);return <div><button className="text-sm text-sageD mb-3" onClick={()=>setP('')}>‹ 更多</button><div className="text-lg font-semibold mb-3">{it[1]} {it[2]}</div>
+    {p==='off'&&<OffPage say={say} reload={reload}/>}{p==='ann'&&<AnnPage D={D} say={say}/>}{p==='stock'&&<StockPage say={say}/>}{p==='rv'&&<RvPage/>}{p==='msg'&&<MsgPage D={D} say={say}/>}{p==='set'&&<SetPage D={D} say={say} reload={reload}/>}</div>}
+  return <div className="rounded-2xl bg-card border border-line overflow-hidden">{items.map(([k,i,l])=><button key={k} className="w-full flex items-center gap-3 px-4 h-14 border-b border-line last:border-0 text-left" onClick={()=>setP(k)}><span className="text-xl">{i}</span><span className="flex-1">{l}</span><span className="text-mute">›</span></button>)}</div>}
+function OffPage({say,reload}){
+  const X=useSWR('off','a.off',{op:'list'},['off']),L=X.v&&X.v.list,load=X.reload;
+  const [f,setF]=useState({date:'',all:true,from:'18:00',note:''});const [hit,setHit]=useState(null);const [busy,setBusy]=useState('');const [e,setE]=useState('');
+  const set=(k,v)=>{setF(p=>Object.assign({},p,{[k]:v}));setHit(null);setE('')};
+  const body=()=>({date:f.date,from:f.all?'':f.from,note:f.note});
+  const check=async()=>{setBusy('chk');setE('');try{const j=await api('a.off',Object.assign({op:'check'},body()));setHit(j.hit)}catch(x){setE(x.message)}setBusy('')};
+  const add=async()=>{setBusy('add');setE('');try{await api('a.off',Object.assign({op:'add'},body()));say('已設定');setF({date:'',all:true,from:'18:00',note:''});setHit(null);load();reload()}catch(x){setE(x.message)}setBusy('')};
+  const del=async id=>{if(!(await cfm('刪除這筆公休？')))return;try{await api('a.off',{op:'del',id});say('已刪除');load()}catch(x){setE(x.message)}};
+  return <div>
+    <div className="rounded-2xl bg-card border border-line p-4 mb-3">
+      <Field label="日期"><input type="date" className={inp} value={f.date} onChange={x=>set('date',x.target.value)}/></Field>
+      <div className="flex gap-2 mb-3"><Chip on={f.all} onClick={()=>set('all',true)}>整天公休</Chip><Chip on={!f.all} onClick={()=>set('all',false)}>從某個時間起不營業</Chip></div>
+      {!f.all&&<Field label="幾點起不營業" hint="這個時間以後結束的預約都不能再接"><input type="time" step="1800" className={inp} value={f.from} onChange={x=>set('from',x.target.value)}/></Field>}
+      <Field label="備註（只有你看得到）"><input className={inp} value={f.note} onChange={x=>set('note',x.target.value)}/></Field>
+      {hit&&(hit.length?<div className="rounded-xl bg-warnL text-warn text-sm p-3 mb-3">⚠ 這段時間已經有 {hit.length} 筆預約，請記得聯絡客人：{hit.map(b=><div key={b.id} className="num">・{b.t} {b.name} {fmtPhone(b.phone)}</div>)}</div>:<div className="text-sm text-sageD mb-3">✓ 這段時間沒有預約</div>)}
+      <Err e={e}/>{hit?<Btn className="w-full" busy={busy==='add'} onClick={add}>確定設定</Btn>:<Btn className="w-full" disabled={!f.date} busy={busy==='chk'} onClick={check}>下一步</Btn>}
+      <div className="text-[11px] text-mute mt-2">固定營業日在「店家設定」修改；想讓客人知道，可以另外發公告。</div></div>
+    <H t="已設定" n={L?L.length:null}/>
+    {X.err&&<Err e={X.err}/>}{L?L.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=><div key={x.id} className="flex items-center gap-2 py-2 border-b border-line text-sm"><span className="num w-24">{md(x.date)}</span><span className="flex-1">{x.from?x.from+' 起不營業':'整天公休'}{x.note&&<span className="text-mute">・{x.note}</span>}</span><button className="text-warn text-xs" onClick={()=>del(x.id)}>刪除</button></div>):<Spin/>}
+  </div>}
+function AnnPage({D,say}){
+  const X=useSWR('ann','a.ann',{op:'list'},['ann','cust']),L=X.v&&X.v.list,n=(X.v&&X.v.members)||0,load=X.reload;const [f,setF]=useState({title:'',body:'',from:'',to:'',push:false});const [busy,setBusy]=useState(false);const [e,setE]=useState('');
+  const set=(k,v)=>{setF(p=>Object.assign({},p,{[k]:v}));setE('')};
+  const q=D.quota;const left=q&&!q.unlimited?q.limit-q.used:null;
+  const add=async()=>{if(f.push&&!(await cfm('會用 LINE 推播給 '+n+' 位會員（用掉 '+n+' 則額度），確定？')))return;setBusy(true);setE('');try{const j=await api('a.ann',Object.assign({op:'add'},f));say(f.push?'已發布，推播 '+j.sent+' 人':'已發布');setF({title:'',body:'',from:'',to:'',push:false});load()}catch(x){setE(x.message)}setBusy(false)};
+  const del=async id=>{if(!(await cfm('刪除這則公告？')))return;try{await api('a.ann',{op:'del',id});say('已刪除');load()}catch(x){setE(x.message)}};
+  return <div>
+    <div className="rounded-2xl bg-card border border-line p-4 mb-3">
+      <Field label="標題"><input className={inp} maxLength={40} value={f.title} onChange={x=>set('title',x.target.value)} placeholder="例：12 月公休日"/></Field>
+      <Field label="內容"><textarea className="w-full h-24 p-3 rounded-xl border border-line bg-card" maxLength={1000} value={f.body} onChange={x=>set('body',x.target.value)}/></Field>
+      <div className="grid grid-cols-2 gap-2"><Field label="開始（留空＝今天）"><input type="date" className={inp} value={f.from} onChange={x=>set('from',x.target.value)}/></Field><Field label="結束（留空＝一直顯示）"><input type="date" className={inp} value={f.to} onChange={x=>set('to',x.target.value)}/></Field></div>
+      <label className="flex items-start gap-2 text-sm mb-3"><input type="checkbox" className="mt-1" checked={f.push} onChange={x=>set('push',x.target.checked)}/><span>同時用 LINE 推播給所有會員（{n} 人，用 {n} 則額度{left!=null?'；本月還剩 '+left+' 則':''}）</span></label>
+      <Err e={e}/><Btn className="w-full" busy={busy} disabled={!f.title} onClick={add}>發布</Btn></div>
+    <H t="公告" n={L?L.length:null}/>
+    {L?L.map(a=><div key={a.id} className="rounded-xl bg-card border border-line p-3 mb-2 text-sm"><div className="flex"><b className="flex-1">{a.title}</b><button className="text-warn text-xs" onClick={()=>del(a.id)}>刪除</button></div>{a.body&&<div className="whitespace-pre-line mt-1">{a.body}</div>}<div className="text-xs text-mute mt-1">{a.from?mdS(a.from):'即日'}～{a.to?mdS(a.to):'不限'}</div></div>):<Spin/>}
+  </div>}
+function StockPage({say}){
+  const X=useSWR('stock','a.stock',{op:'list'},['stock']),L=X.v&&X.v.list;const [e,setE]=useState('');const [nw,setNw]=useState({name:'',unit:'',qty:'',safe:''});const [busy,setBusy]=useState('');
+  const save=async(x,m)=>{setBusy(x.id||'new');setE('');try{const j=await api('a.stock',Object.assign({op:'save'},x));X.set(j,j.stamp);say(m)}catch(y){setE(y.message)}setBusy('')};
+  const del=async id=>{if(!(await cfm('刪除這個品項？')))return;try{const j=await api('a.stock',{op:'del',id});X.set(j,j.stamp)}catch(y){setE(y.message)}};
+  return <div><Err e={e||X.err}/>
+    {L?L.map(x=>{const low=x.safe>0&&x.qty<=x.safe;return <div key={x.id} className={'rounded-xl border bg-card p-3 mb-2 '+(low?'border-warn/60':'border-line')}>
+      <div className="flex items-center gap-2"><b className="flex-1">{x.name}</b>{low&&<span className="text-[11px] text-warn">要補貨</span>}<button className="text-xs text-mute" onClick={()=>del(x.id)}>刪除</button></div>
+      <div className="flex items-center gap-2 mt-2"><button className="w-10 h-10 rounded-full border border-line" disabled={!!busy} onClick={()=>save({id:x.id,qty:Math.max(0,x.qty-1)},x.name+' -1')}>−</button>
+        <span className="flex-1 text-center num text-lg">{busy===x.id?<Spin/>:null}{x.qty} {x.unit}</span>
+        <button className="w-10 h-10 rounded-full border border-line" disabled={!!busy} onClick={()=>save({id:x.id,qty:x.qty+1},x.name+' +1')}>＋</button></div>
+      <div className="text-xs text-mute mt-1 text-center">少於或等於 {x.safe} {x.unit} 會提醒你　<button className="underline" onClick={async()=>{const v=(await prm('安全量（低於或等於這個數量就提醒）',String(x.safe)));if(v!==null)save({id:x.id,safe:Number(v)},'已更新安全量')}}>修改</button></div></div>}):<Spin/>}
+    <div className="rounded-2xl bg-card border border-line p-4 mt-3"><div className="font-semibold mb-2">新增品項</div>
+      <div className="grid grid-cols-2 gap-2"><input className={inp} placeholder="品項，例：精油" value={nw.name} onChange={x=>setNw(Object.assign({},nw,{name:x.target.value}))}/><input className={inp} placeholder="單位，例：瓶" value={nw.unit} onChange={x=>setNw(Object.assign({},nw,{unit:x.target.value}))}/>
+        <input className={inp+' num'} inputMode="decimal" placeholder="目前數量" value={nw.qty} onChange={x=>setNw(Object.assign({},nw,{qty:x.target.value}))}/><input className={inp+' num'} inputMode="decimal" placeholder="安全量" value={nw.safe} onChange={x=>setNw(Object.assign({},nw,{safe:x.target.value}))}/></div>
+      <Btn className="w-full mt-2" busy={busy==='new'} disabled={!nw.name} onClick={()=>save({name:nw.name,unit:nw.unit,qty:Number(nw.qty)||0,safe:Number(nw.safe)||0},'已新增').then(()=>setNw({name:'',unit:'',qty:'',safe:''}))}>新增</Btn></div>
+  </div>}
+function RvPage(){const X=useSWR('rv','a.reviews',{},['rv']),L=X.v&&X.v.list,e=X.err;
+  if(!L)return e?<Err e={e}/>:<Spin/>;const avg=L.length?L.reduce((a,r)=>a+r.stars,0)/L.length:0;
+  return <div><div className="rounded-2xl bg-card border border-line p-4 mb-3 text-center"><div className="serif text-3xl text-brown">{avg?avg.toFixed(1):'—'}</div><div className="text-xs text-mute">{L.length} 則評價（只有你看得到）</div></div>
+    {L.map((r,i)=><div key={i} className="rounded-xl bg-card border border-line p-3 mb-2 text-sm"><div className="flex"><span className="text-brown flex-1">{'★'.repeat(r.stars)}<span className="text-line">{'★'.repeat(5-r.stars)}</span></span><span className="text-xs text-mute">{clock(r.at)}</span></div><div className="text-xs text-mute">{r.name}・{r.date?mdS(r.date):''} {r.itemName}</div>{r.text&&<div className="mt-1">「{r.text}」</div>}</div>)}</div>}
+function MsgPage({D,say}){
+  const X=useSWR('msg','a.msg',{},['msg']),M=X.v;const [e,setE]=useState('');const [tg,setTg]=useState(D.tg);const [busy,setBusy]=useState('');const [link,setLink]=useState('');
+  useEffect(()=>{setTg(D.tg)},[D.tg&&JSON.stringify(D.tg)]);
+  const tgOp=async(op,x,m)=>{setBusy(op+(x&&x.id||''));setE('');try{const j=await api('a.tg',Object.assign({op},x||{}));setTg(j.tg);if(j.url)setLink(j.url);if(m)say(m)}catch(y){setE(y.message)}setBusy('')};
+  const copy=t=>{try{navigator.clipboard.writeText(t);say('已複製')}catch(_e){say('請長按連結複製')}};
+  const q=(M&&M.quota)||D.quota;const pct=q&&!q.unlimited&&q.limit?Math.min(100,q.used/q.limit*100):0;
+  return <div><Err e={e||X.err}/>
+    <div className="rounded-2xl bg-card border border-line p-4 mb-3"><div className="font-semibold mb-2">LINE 推播額度（本月）</div>
+      {q?(q.unlimited?<div className="text-sm">無上限</div>:<><div className="h-3 rounded-full bg-line overflow-hidden"><div className={'h-full '+(pct>=90?'bg-warn':pct>=80?'bg-brown':'bg-sage')} style={{width:pct+'%'}}></div></div><div className="text-sm mt-1 num">已用 {q.used} / {q.limit} 則（{Math.floor(pct)}%）</div><div className="text-xs text-mute">用到 80%、90%、100% 會各提醒你一次</div></>):<div className="text-sm text-mute">讀不到（請確認 Channel access token）</div>}</div>
+    <div className="rounded-2xl bg-card border border-line p-4 mb-3"><div className="font-semibold mb-1">Telegram 管理者</div>
+      <div className="text-xs text-mute mb-2">新預約、取消、評價等通知會發給這些人，按通知上的按鈕就能確認；不佔 LINE 額度。{tg&&tg.bot?'機器人：@'+tg.bot.user:''}</div>
+      {(tg&&tg.admins||[]).map(a=><div key={a.id} className="flex items-center gap-2 py-1.5 border-b border-line last:border-0 text-sm"><span className="flex-1">{a.name||a.id}{a.me&&<span className="ml-1 text-[11px] text-sageD">（你）</span>}<span className="block text-xs text-mute">綁定 {a.at}</span></span>
+        {a.me?<Btn kind="o" className="h-8 text-xs px-3" busy={busy==='test'} onClick={()=>tgOp('test',null,'已發送測試通知')}>測試通知</Btn>
+          :<Btn kind="w" className="h-8 text-xs px-3" busy={busy==='remove'+a.id} onClick={async()=>(await cfm('移除管理者「'+(a.name||a.id)+'」？他之後收不到通知，也打不開管理後台。'))&&tgOp('remove',{id:a.id},'已移除')}>移除</Btn>}</div>)}
+      <Btn kind="g" className="w-full h-9 text-sm mt-2" busy={busy==='link'} onClick={()=>tgOp('link')}>＋ 新增管理者（產生綁定連結）</Btn>
+      {link&&<div className="text-xs text-mute mt-2 break-all">把連結傳給對方，用手機 Telegram 打開、按「開始」就完成（72 小時內有效、只能用一次）：<div className="flex gap-2 items-center mt-1"><span className="flex-1 text-sageD">{link}</span><button className="underline shrink-0" onClick={()=>copy(link)}>複製</button></div></div>}
+    </div>
+    <div className="rounded-2xl bg-card border border-line p-4 mb-3"><div className="font-semibold mb-2">本月推播統計</div>
+      {!M?<Spin/>:Object.keys(M.by).length?<><div className="flex text-xs text-mute pb-1 border-b border-line"><span className="flex-1">類型</span><span className="w-12 text-right">LINE</span><span className="w-16 text-right">Telegram</span></div>
+        {Object.keys(M.by).sort((a,b)=>(M.by[b].line+M.by[b].tg)-(M.by[a].line+M.by[a].tg)).map(k=><div key={k} className="flex text-sm py-1 border-b border-line last:border-0"><span className="flex-1">{k}</span><span className="w-12 text-right num">{M.by[k].line}</span><span className="w-16 text-right num">{M.by[k].tg}</span></div>)}</>:<div className="text-sm text-mute">本月還沒有推播</div>}</div>
+    {M&&<Fold title="最近推播紀錄" sum={M.list.length+' 筆'}>{M.list.map((x,i)=><div key={i} className="text-xs py-1.5 border-b border-line last:border-0"><div className="flex gap-2"><span className="num text-mute">{x.at.slice(5)}</span><span className="flex-1">{x.kind}・{x.who}</span><span className={/^已發送/.test(x.res)?'text-sageD':'text-warn'}>{x.ch==='Telegram'?'TG':'LINE'} {/^已發送/.test(x.res)?'✓':'✗'}</span></div><div className="text-mute truncate">{x.text}</div></div>)}</Fold>}
+  </div>}
+function SetPage({D,say,reload}){
+  const S=D.S;const [shop,setShop]=useState(S.shop);const [R,setR]=useState(Object.assign({},S.rules,{pays:S.rules.pays.join('、'),focus:(S.rules.focus||[]).join('、')}));const [P,setP]=useState(JSON.parse(JSON.stringify(S.price)));
+  const [busy,setBusy]=useState('');const [e,setE]=useState('');const [ok,setOk]=useState('');
+  const save=async(k,v,m)=>{setBusy(k);setE('');setOk('');try{await api('a.settings',{[k]:v});say(m);setOk(k);reload()}catch(x){setE(x.message)}setBusy('')};
+  const rm=async()=>{setBusy('rm');setE('');try{await api('a.richmenu',{},60000);say('圖文選單已更新')}catch(x){setE(x.message)}setBusy('')};
+  const sR=(k,v)=>setR(p=>Object.assign({},p,{[k]:v}));const sS=(k,v)=>setShop(p=>Object.assign({},p,{[k]:v}));
+  const num=(k,l,h)=><Field label={l} hint={h}><input className={inp+' num'} inputMode="numeric" value={R[k]} onChange={x=>sR(k,x.target.value.replace(/\D/g,''))}/></Field>;
+  return <div><Err e={e}/>
+    <Fold title="店家資訊" sum={shop.name}>
+      {[['name','店名'],['addr','地址'],['tel','電話'],['map','Google 地圖連結（地址導航；留空用地址搜尋）'],['hero','預約頁最上面的圖片（檔名或網址，例：hero.jpg；留空不顯示）']].map(([k,l])=><Field key={k} label={l}><input className={inp} value={shop[k]||''} onChange={x=>sS(k,x.target.value)}/></Field>)}
+      {[['traffic','交通說明'],['intro','簡介（顯示在預約頁最上面）']].map(([k,l])=><Field key={k} label={l}><textarea className="w-full h-20 p-3 rounded-xl border border-line bg-card" value={shop[k]||''} onChange={x=>sS(k,x.target.value)}/></Field>)}
+      <Btn className="w-full" busy={busy==='shop'} onClick={()=>save('shop',shop,'店家資訊已儲存')}>儲存</Btn>{ok==='shop'&&<div className="text-xs text-sageD mt-1">✓ 已儲存</div>}</Fold>
+    <Fold title="營業規則" sum={'每週'+S.rules.days.map(d=>WD[d]).join('、')+' '+S.rules.open+'～'+S.rules.last}>
+      <Field label="營業日"><div className="flex flex-wrap gap-2">{[0,1,2,3,4,5,6].map(d=><Chip key={d} on={R.days.includes(d)} onClick={()=>sR('days',R.days.includes(d)?R.days.filter(x=>x!==d):R.days.concat(d).sort())}>週{WD[d]}</Chip>)}</div></Field>
+      <div className="grid grid-cols-2 gap-2"><Field label="第一個可預約時間"><input type="time" step="1800" className={inp} value={R.open} onChange={x=>sR('open',x.target.value)}/></Field><Field label="最後可接時間"><input type="time" step="1800" className={inp} value={R.last} onChange={x=>sR('last',x.target.value)}/></Field></div>
+      <div className="grid grid-cols-2 gap-2">{num('buffer','清潔時間（分）')}{num('minDays','最晚幾天前預約','2＝週日最晚週五 24:00 前')}{num('maxMonths','最遠幾個月內')}{num('editH','幾小時內不能自己改')}{num('confirmH','幾小時沒確認提醒你')}{num('repeatDays','回頭客：幾天沒來')}{num('digestH','回頭客提醒時間（幾點）')}</div>
+      <Field label="預約成立"><div className="flex gap-2"><Chip on={R.confirm} onClick={()=>sR('confirm',true)}>要我確認</Chip><Chip on={!R.confirm} onClick={()=>sR('confirm',false)}>自動成立</Chip></div></Field>
+      <Field label="現場客"><div className="flex gap-2"><Chip on={!R.walkin} onClick={()=>sR('walkin',false)}>全預約制</Chip><Chip on={R.walkin} onClick={()=>sR('walkin',true)}>接現場客</Chip></div></Field>
+      <Field label="完成後評價邀請"><div className="flex gap-2"><Chip on={R.review} onClick={()=>sR('review',true)}>發送（用 LINE 額度）</Chip><Chip on={!R.review} onClick={()=>sR('review',false)}>不發</Chip></div></Field>
+      <Field label="付款方式（用、分開）"><input className={inp} value={R.pays} onChange={x=>sR('pays',x.target.value)}/></Field>
+      <Field label="預約時「哪裡要加強」的選項（用、分開）"><input className={inp} value={R.focus} onChange={x=>sR('focus',x.target.value)}/></Field>
+      <Btn className="w-full" busy={busy==='rules'} onClick={()=>save('rules',Object.assign({},R,{pays:String(R.pays).split(/[、,，]/).map(s=>s.trim()).filter(Boolean),focus:String(R.focus).split(/[、,，\s]+/).map(s=>s.trim()).filter(Boolean)}),'營業規則已儲存')}>儲存</Btn>{ok==='rules'&&<div className="text-xs text-sageD mt-1">✓ 已儲存</div>}</Fold>
+    <Fold title="價目表" sum={P.base.length+' 個項目・加時 '+P.exMin+' 分 '+money(P.exPrice)}>
+      {P.base.map((b,i)=><div key={i} className="grid grid-cols-[1fr_4rem_5rem_2rem] gap-1 mb-2 items-center"><input className={inp} value={b.name} onChange={x=>{const n=P.base.slice();n[i]=Object.assign({},b,{name:x.target.value});setP(Object.assign({},P,{base:n}))}}/>
+        <input className={inp+' num px-2'} inputMode="numeric" value={b.min} onChange={x=>{const n=P.base.slice();n[i]=Object.assign({},b,{min:x.target.value.replace(/\D/g,'')});setP(Object.assign({},P,{base:n}))}}/>
+        <input className={inp+' num px-2'} inputMode="numeric" value={b.price} onChange={x=>{const n=P.base.slice();n[i]=Object.assign({},b,{price:x.target.value.replace(/\D/g,'')});setP(Object.assign({},P,{base:n}))}}/>
+        <button className="text-warn" onClick={()=>setP(Object.assign({},P,{base:P.base.filter((_,j)=>j!==i)}))}>✕</button></div>)}
+      <div className="text-[11px] text-mute mb-2">名稱・分鐘・價格</div>
+      <Btn kind="g" className="h-9 text-sm mb-3" onClick={()=>setP(Object.assign({},P,{base:P.base.concat({name:'',min:60,price:0})}))}>＋ 新增項目</Btn>
+      <div className="grid grid-cols-3 gap-2">{[['exMin','加時單位（分）'],['exPrice','加時價格'],['maxMin','每次最長（分）']].map(([k,l])=><Field key={k} label={l}><input className={inp+' num'} inputMode="numeric" value={P[k]} onChange={x=>setP(Object.assign({},P,{[k]:x.target.value.replace(/\D/g,'')}))}/></Field>)}</div>
+      <Btn className="w-full" busy={busy==='price'} onClick={()=>save('price',P,'價目表已儲存')}>儲存</Btn>{ok==='price'&&<div className="text-xs text-sageD mt-1">✓ 已儲存</div>}</Fold>
+    <Fold title="LINE 圖文選單" sum="預約頁／地址導航">
+      <div className="text-sm text-mute mb-2">改了地址、地圖連結後，按這裡重新套用。所有人都是同一張：預約頁／地址導航（管理後台在 Telegram）。</div>
+      <Btn kind="o" className="w-full" busy={busy==='rm'} onClick={rm}>重新建立並套用</Btn></Fold>
+    <div className="text-center text-[11px] text-mute mt-4">{VER}</div>
+  </div>}
+
+
+/* ========== 進入點 ========== */
+function viewOf(){const q=new URLSearchParams(location.search);let v=q.get('view')||'',rv=q.get('rv')||'';
+  const st=q.get('liff.state');if(st){const q2=new URLSearchParams(st.replace(/^[^?]*\?/,''));v=v||q2.get('view')||'';rv=rv||q2.get('rv')||''}
+  return {admin:v==='admin',rv,bk:q.get('bk')||'',act:q.get('act')||''}}
+function App(){
+  const [err,setErr]=useState('');const V=useMemo(viewOf,[]);const [uid,setUid]=useState(()=>jget('uid',''));
+  useEffect(()=>{BOOT.then(()=>{if(!jget('uid',''))jset('uid','anon');setUid(jget('uid',''))}).catch(e=>setErr(e.message))},[]);
+  if(err)return <div className="p-6 text-center text-warn">✗ {err}</div>;
+  if(!uid)return <div className="p-10 text-center text-mute"><Spin/>載入中…</div>;   // 第一次打開（本機還沒有資料）才要等 LINE 登入
+  return V.admin?<AdminApp key={uid} focus={V.bk?{bk:V.bk,act:V.act}:null}/>:<GuestApp key={uid} rv={V.rv}/>;
+}
+BOOT=viewOf().admin?tgBoot():liffBoot().then(ok=>{if(!ok)return new Promise(()=>{})});   // 管理後台走 Telegram；預約頁走 LINE（要跳 LINE 登入時就停在這裡）
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
 </script>
-</body>
-</html>
