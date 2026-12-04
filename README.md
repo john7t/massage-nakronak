@@ -50,14 +50,11 @@
 
 ```
 客人 LINE ──LIFF──> 預約頁（GitHub Pages）──> GAS ──> Google 試算表（私人）
-                         ↑ 先讀                  │
-                   公開快照（gviz）<─每分鐘寫入───┘
 店家 Telegram <──webhook／按鈕──> GAS
 店家 Telegram 小程式（管理後台）──> GAS
 ```
 
-- **網頁**：單一 HTML（React，已編譯好），打開時先顯示手機上存的資料。
-- **公開快照**：另一份「知道連結的人可檢視」的試算表。只放可預約時段、價目、公告和各類資料的最後變更時間，不含任何客人資料。網頁先讀這份，資料有變才向 GAS 拿，第二次打開幾乎不用等主機。
+- **網頁**：單一 HTML（React，已編譯好）。
 - **登入**：
   - 客人用 LINE 登入（ID Token 由 GAS 向 LINE 驗證）。
   - 管理後台用 Telegram 小程式的 initData，由 GAS 用 Bot token 驗簽章。
@@ -68,7 +65,7 @@
 | 檔案 | 說明 |
 |---|---|
 | `index.html` | 網站（編譯版） |
-| `config.js` | 網站設定：GAS 網址、LIFF ID、公開快照 ID（都不是金鑰） |
+| `config.js` | 網站設定（不是金鑰） |
 | `rm-guest.jpg` | LINE 圖文選單圖片（2500×1686，左「預約」、右「臉書」） |
 | `hero.jpg` | 預約頁左上角的店家頭像 |
 | `README.md` | 這份說明 |
@@ -85,7 +82,7 @@ GAS 程式（`Code.gs`）、原始版網頁、安裝說明不放在這個 repo�
    - LIFF（Endpoint 指到 Pages 網址）
 4. **Telegram**：向 @BotFather 申請機器人、取得 token。
 5. **試算表上方「工作室系統 → 設定精靈」**：
-   1. 建立工作表與公開快照
+   1. 建立工作表
    2. 填 LINE 與網址
    3. 產生 `config.js` 的內容
    4. 設定 Telegram webhook、產生綁定連結（店家用手機 Telegram 打開按「開始」）
@@ -98,7 +95,7 @@ GAS 程式（`Code.gs`）、原始版網頁、安裝說明不放在這個 repo�
 ## 安全
 
 - **金鑰只放在 GAS 的指令碼屬性**：LINE Channel access token、Telegram Bot token。網頁、試算表、這個 repo 都沒有。
-- **客人資料只存在店家自己的試算表**：姓名、手機、備註。公開快照與網頁原始碼都不含客人資料。
+- **客人資料只存在店家自己的試算表**：姓名、手機、備註。網頁原始碼不含客人資料。
 - **店家地址不公開**：施作地點在確認預約時另外填，只發給該位客人。
 - **管理後台**：只有綁定過的 Telegram 管理者能進入，每次請求都驗證簽章。
 - **Telegram webhook 網址帶隨機密語**：不是 Telegram 送來的請求一律不處理；同一則更新只處理一次。
